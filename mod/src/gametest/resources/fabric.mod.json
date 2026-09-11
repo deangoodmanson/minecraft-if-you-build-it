@@ -1,0 +1,25 @@
+{
+	"schemaVersion": 1,
+	"id": "ifybi-gametest",
+	"version": "0.1.0",
+	"name": "If You Build It — GameTests",
+	"description": "Layer 2 of docs/07-testing.md: Fabric GameTests for the mod. Never shipped; this source set is not in the mod jar.",
+	"license": "Apache-2.0",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-gametest": [
+			"ifybi.mod.gametest.PuppetGameTest",
+			"ifybi.mod.gametest.WorldGameTest",
+			"ifybi.mod.gametest.WorkGameTest",
+			"ifybi.mod.gametest.M2GameTest",
+			"ifybi.mod.gametest.JobsGameTest",
+			"ifybi.mod.gametest.MinesGameTest",
+			"ifybi.mod.gametest.RatingGameTest",
+			"ifybi.mod.gametest.AuditGameTest"
+		]
+	},
+	"depends": {
+		"ifybi": "*",
+		"fabric-api": "*"
+	}
+}

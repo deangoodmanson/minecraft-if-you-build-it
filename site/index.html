@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>If You Build It</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+  :root{
+    --bg:#f3f6f1;
+    --bg-alt:#e9eee6;
+    --card:#ffffff;
+    --text:#1b251f;
+    --text-dim:#5c6b62;
+    --border:#d3dbd3;
+    --accent:#2c7355;
+    --accent-ink:#ffffff;
+    --code-bg:#f6efd9;
+    --code-text:#6b4d10;
+    --fault:#b3261e;
+    --shadow: 0 1px 2px rgba(20,35,25,0.06), 0 6px 20px rgba(20,35,25,0.05);
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#121a15;
+      --bg-alt:#18221c;
+      --card:#1c2721;
+      --text:#e6ede7;
+      --text-dim:#a3b2a8;
+      --border:#2b3a31;
+      --accent:#6fc79c;
+      --accent-ink:#0f1a13;
+      --code-bg:#2a2414;
+      --code-text:#e9c979;
+    --fault:#ff8a80;
+      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px rgba(0,0,0,0.35);
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#121a15;
+    --bg-alt:#18221c;
+    --card:#1c2721;
+    --text:#e6ede7;
+    --text-dim:#a3b2a8;
+    --border:#2b3a31;
+    --accent:#6fc79c;
+    --accent-ink:#0f1a13;
+    --code-bg:#2a2414;
+    --code-text:#e9c979;
+    --fault:#ff8a80;
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px rgba(0,0,0,0.35);
+  }
+
+  *{ box-sizing:border-box; }
+  html{ scroll-behavior:smooth; }
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{ color:var(--accent); }
+  .wrap{ max-width:780px; margin:0 auto; padding:0 24px; }
+
+  header.hero{
+    padding:64px 0 40px;
+    background:
+      radial-gradient(60% 90% at 80% -10%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%),
+      var(--bg);
+    border-bottom:1px solid var(--border);
+  }
+  .hero-top{ display:flex; align-items:center; gap:14px; margin-bottom:22px; }
+  .hero-icon{ flex:none; }
+  .eyebrow{
+    text-transform:uppercase;
+    letter-spacing:.14em;
+    font-size:12px;
+    font-weight:700;
+    color:var(--accent);
+  }
+  h1, h2, .step-card h3{
+    font-family:"Bricolage Grotesque","IBM Plex Sans",-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    text-wrap:balance;
+  }
+  h1{
+    font-size:clamp(34px, 6vw, 56px);
+    line-height:1.02;
+    margin:6px 0 16px;
+    letter-spacing:-0.02em;
+    font-weight:700;
+  }
+  .lede{
+    font-size:18px;
+    color:var(--text-dim);
+    max-width:60ch;
+    margin:0;
+  }
+  ul.why{
+    list-style:none;
+    margin:22px 0 0;
+    padding:0;
+    display:grid;
+    gap:10px;
+    max-width:64ch;
+  }
+  ul.why li{
+    font-size:15.5px;
+    color:var(--text);
+    padding-left:18px;
+    position:relative;
+  }
+  ul.why li::before{
+    content:"";
+    position:absolute;
+    left:0; top:0.55em;
+    width:8px; height:8px;
+    border-radius:50%;
+    background:var(--accent);
+  }
+  ul.why strong{ color:var(--accent); }
+  .theme-toggle{
+    position:fixed;
+    top:16px;
+    right:16px;
+    z-index:20;
+    width:38px;
+    height:38px;
+    border-radius:999px;
+    border:1px solid var(--border);
+    background:var(--card);
+    color:var(--text);
+    box-shadow:var(--shadow);
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:16px;
+  }
+
+  section{ padding:44px 0; }
+  h2{
+    font-size:24px;
+    margin:0 0 6px;
+    letter-spacing:-0.01em;
+  }
+  .section-kicker{
+    font-size:13px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:.1em;
+    color:var(--text-dim);
+    margin:0 0 4px;
+  }
+  .section-intro{
+    color:var(--text-dim);
+    max-width:64ch;
+    margin:0 0 28px;
+  }
+
+  /* Timeline */
+  ol.timeline{
+    list-style:none;
+    margin:0;
+    padding:0;
+    counter-reset:step;
+  }
+  .step{
+    position:relative;
+    display:grid;
+    grid-template-columns:44px 1fr;
+    gap:18px;
+    padding-bottom:34px;
+  }
+  .step:last-child{ padding-bottom:0; }
+  .step-num{
+    counter-increment:step;
+    width:36px;
+    height:36px;
+    border-radius:50%;
+    background:var(--accent);
+    color:var(--accent-ink);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight:700;
+    font-size:15px;
+    position:relative;
+    z-index:1;
+  }
+  .step-num::before{ content: counter(step); }
+  .step:not(:last-child) .rail{
+    position:absolute;
+    left:17px;
+    top:36px;
+    bottom:-34px;
+    width:2px;
+    background:var(--border);
+  }
+  .step-card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:18px 20px 20px;
+    box-shadow:var(--shadow);
+  }
+  .step-card h3{
+    margin:0 0 8px;
+    font-size:17px;
+  }
+  .step-card p{
+    margin:0 0 10px;
+    font-size:15px;
+    color:var(--text);
+  }
+  .step-card p:last-of-type{ margin-bottom:0; }
+  .chips{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin-top:12px;
+  }
+  code.chip{
+    display:inline-block;
+    background:var(--code-bg);
+    color:var(--code-text);
+    border-radius:6px;
+    padding:4px 9px;
+    font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:13px;
+    white-space:nowrap;
+  }
+
+  /* step figures */
+  figure.shot{
+    margin:0 0 14px;
+    border:1px solid var(--border);
+    border-radius:12px;
+    overflow:hidden;
+    background:var(--bg-alt);
+  }
+  figure.shot img{
+    display:block;
+    width:100%;
+    height:auto;
+    object-fit:contain;
+    background:var(--bg-alt);
+  }
+  figure.shot.pixelated img{ image-rendering:pixelated; image-rendering:crisp-edges; }
+  figure.shot figcaption{
+    padding:10px 14px;
+    font-size:13px;
+    color:var(--text-dim);
+    border-top:1px solid var(--border);
+  }
+  .shot-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:1px;
+    background:var(--border);
+  }
+  .shot-grid img{ width:100%; height:auto; display:block; }
+  @media (max-width:560px){ .shot-grid{ grid-template-columns:1fr; } }
+  .marker-legend{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px 14px;
+    margin-top:6px;
+  }
+  .marker-chip{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    font-size:12.5px;
+    color:var(--text-dim);
+  }
+  .marker-chip .num{
+    display:inline-flex;
+    flex:none;
+    align-items:center;
+    justify-content:center;
+    width:18px;
+    height:18px;
+    border-radius:50%;
+    background:var(--accent);
+    color:var(--accent-ink);
+    font-size:11px;
+    font-weight:700;
+  }
+  .marker-chip code.chip{ padding:2px 7px; font-size:12px; }
+
+  /* tables */
+  .table-scroll{ overflow-x:auto; margin-top:12px; border:1px solid var(--border); border-radius:10px; }
+  table{
+    border-collapse:collapse;
+    width:100%;
+    font-size:13.5px;
+    min-width:480px;
+  }
+  th, td{
+    text-align:left;
+    padding:8px 12px;
+    border-bottom:1px solid var(--border);
+    white-space:nowrap;
+  }
+  thead th{
+    background:var(--bg-alt);
+    font-weight:700;
+    color:var(--text-dim);
+    font-size:12px;
+    text-transform:uppercase;
+    letter-spacing:.04em;
+  }
+  tbody tr:last-child td{ border-bottom:none; }
+
+  /* cheat sheet */
+  .cheatsheet .table-scroll{ background:var(--card); }
+  .cheatsheet td:first-child{ font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; color:var(--accent); }
+  table{ font-variant-numeric:tabular-nums; }
+  @media (prefers-reduced-motion: reduce){ html{ scroll-behavior:auto; } }
+  .theme-toggle:focus-visible, a:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+
+  .tips{
+    background:var(--bg-alt);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:18px 20px;
+    display:flex;
+    gap:14px;
+    align-items:flex-start;
+  }
+  .tips svg{ flex:none; margin-top:2px; }
+  .tips p{ margin:0; font-size:14.5px; color:var(--text); }
+  .tips strong{ color:var(--accent); }
+
+  /* An example report, typeset rather than screenshotted */
+  figure.report-card{
+    margin:14px 0 4px;
+    padding:16px 18px 14px;
+    border:1px solid var(--border);
+    border-radius:12px;
+    background:var(--bg-alt);
+  }
+  figure.report-card .report-title{
+    font-weight:600;
+    text-align:center;
+    margin-bottom:10px;
+  }
+  figure.report-card p{
+    margin:0 0 4px;
+    text-align:center;
+    font-size:14.5px;
+  }
+  figure.report-card p.fault{ color:var(--fault); }
+  figure.report-card figcaption{
+    margin-top:12px;
+    font-size:13.5px;
+    color:var(--text-dim);
+    text-align:left;
+  }
+
+  footer{
+    padding:32px 0 60px;
+    color:var(--text-dim);
+    font-size:13px;
+    border-top:1px solid var(--border);
+  }
+</style>
+</head>
+<body>
+
+<button class="theme-toggle" id="themeToggle" aria-label="Toggle color theme" title="Toggle color theme">◐</button>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="hero-top">
+      <svg class="hero-icon" width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M4 30 L4 20 L11 14 L18 20 L18 30 Z" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M17 30 L17 16 L26 8 L35 16 L35 30 Z" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>
+        <rect x="23" y="21" width="6" height="9" stroke="var(--accent)" stroke-width="2"/>
+        <line x1="2" y1="30" x2="37" y2="30" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <span class="eyebrow">Player guide</span>
+    </div>
+    <h1>If You Build It</h1>
+    <p class="lede">
+      If You Build It turns your Minecraft base into a town. Build houses and workplaces,
+      and villager Households move in, rent your houses, and work your jobs. It runs
+      entirely on the server: you need nothing installed, and Bedrock players are
+      welcome through Geyser.
+    </p>
+    <ul class="why">
+      <li><strong>Earn rent.</strong> Every tenant pays weekly rent in diamonds into your
+      Treasury. Better-built houses earn more, and an appealing one earns a premium.</li>
+      <li><strong>Turn diamonds into resources.</strong> At Village, open an Ore Mine and
+      pay workers a wage: they dig iron, coal, or stone from the real ground and fill
+      your Output chest, day after day.</li>
+      <li><strong>Grow the town.</strong> Keep it fed, safe, and connected by road, and an
+      Inspector, an Agent, and a monthly Reviewer score it. A good Score unlocks the next
+      Tier: more residents, more jobs, more mines.</li>
+    </ul>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="steps">
+    <p class="section-kicker">Playing it</p>
+    <h2>Your first town, step by step</h2>
+    <p class="section-intro">Roughly what a founder does, in order. Every sign is placed
+    standing, adjacent to the door or container it marks.</p>
+
+    <ol class="timeline">
+
+      <li class="step">
+        <div><div class="step-num"></div><div class="rail"></div></div>
+        <div class="step-card">
+          <h3>Found the town with the Charter</h3>
+          <figure class="shot pixelated">
+            <img src="images/crafting-charter.png" width="574" height="368" loading="lazy"
+                 alt="A crafting grid with a lectern, a written book, and a banner, an arrow, and the resulting Charter: a lectern with a small book on it.">
+            <figcaption>Craft the Charter from a lectern, a written book, and a banner —
+            shapeless, so they can sit in any three cells.</figcaption>
+          </figure>
+          <p>Seal off an area first — walls, fences, hedges, water, or terrain all count.
+          Right-click the Charter item in your hand to survey the ground; if there's a
+          gap, it tells you exactly where. Once the area is sealed, right-click a block to
+          place the Charter: it becomes your Town Hall, and the sealed area becomes your
+          town's Claim. The book's title becomes the town's name, and the banner becomes
+          its emblem.</p>
+          <figure class="shot">
+            <div class="shot-grid">
+              <img src="images/border-open.png" width="900" height="498" loading="lazy"
+                   alt="A fenced pad with one gap left in the fence line.">
+              <img src="images/border-sealed.png" width="900" height="498" loading="lazy"
+                   alt="The same pad with the fence sealed and the Charter lectern standing on a short gravel street inside it.">
+            </div>
+            <figcaption>The survey names the gap (left); place the Charter once the Border
+            is sealed (right).</figcaption>
+          </figure>
+          <div class="chips">
+            <code class="chip">survey: "Open at 120, -35"</code>
+          </div>
+        </div>
+      </li>
+
+      <li class="step">
+        <div><div class="step-num"></div><div class="rail"></div></div>
+        <div class="step-card">
+          <h3>Mark the Treasury, Granary, and Notice Board</h3>
+          <figure class="shot">
+            <img src="images/containers.png" width="900" height="504" loading="lazy"
+                 alt="A lectern beside a Treasury barrel and a Granary barrel, each with a standing sign, and a Notice sign on a post. Signs render blank; the numbers mark which is which.">
+            <figcaption>Signs are blank boards in-world too until you read them.
+            <span class="marker-legend">
+              <span class="marker-chip"><span class="num">1</span> <code class="chip">[Treasury]</code></span>
+              <span class="marker-chip"><span class="num">2</span> <code class="chip">[Granary]</code></span>
+              <span class="marker-chip"><span class="num">3</span> <code class="chip">[Notice]</code></span>
+            </span>
+            </figcaption>
+          </figure>
+          <p>Every town needs exactly one Treasury and one Granary. Sign a chest, barrel,
+          or shulker box for the Treasury, and a chest or barrel for the Granary — a sign
+          can't sit directly on a chest, so place it beside one instead. A Notice Board
+          is optional; it shows the same summary as <code>/town status</code> and later
+          carries the Reviewer's maps.</p>
+          <div class="chips">
+            <code class="chip">[Treasury]</code>
+            <code class="chip">[Granary]</code>
+            <code class="chip">[Notice]</code>
+          </div>
+        </div>
+      </li>
+
+      <li class="step">
+        <div><div class="step-num"></div><div class="rail"></div></div>
+        <div class="step-card">
+          <h3>Build a House, sign it, and request inspection</h3>
+          <figure class="shot">
+            <div class="shot-grid">
+              <img src="images/house.png" width="900" height="616" loading="lazy"
+                   alt="A 7x7 stone-brick House with its door and a standing [House] sign beside it, marked 1.">
+              <img src="images/house-inside.png" width="900" height="572" loading="lazy"
+                   alt="The same House with its roof removed, showing the bed, the floor, and the lanterns inside.">
+            </div>
+            <figcaption>
+            <span class="marker-legend">
+              <span class="marker-chip"><span class="num">1</span> <code class="chip">[House]</code></span>
+              <span class="marker-chip">a bed</span>
+              <span class="marker-chip">12+ floor blocks</span>
+              <span class="marker-chip">2 blocks of headroom</span>
+              <span class="marker-chip">light 8 or more</span>
+              <span class="marker-chip">a roof</span>
+            </span>
+            </figcaption>
+          </figure>
+          <p>A House is one dwelling — a street house, a row house, or one apartment
+          unit — with a bed, a roof, twelve or more floor blocks, two blocks of headroom
+          overhead, and light level 8 or higher everywhere inside. Sign the entry door
+          <code>[House]</code>, then right-click the sign or run <code>/town inspect</code>
+          to queue it. The Inspector arrives at the next dawn, checks the building against
+          a fixed list, and hands you a written report naming every fault.</p>
+          <figure class="report-card" aria-label="An example Inspector's report">
+            <div class="report-title">Inspector's report — 12 Mill Lane</div>
+            <p>Day 15: failed. Not certified.</p>
+            <p>Faults found:</p>
+            <p class="fault">- Dark at 118, 65, -36</p>
+            <p class="fault">- No road within 32 blocks of the door</p>
+            <figcaption>What a report looks like, with real fault wording: each fault names
+            the rule and the block position, so you know where to go. Fix them, ask again,
+            and a passed report reads "Certified as a House at Grade 2, 4 beds" with the
+            rent range.</figcaption>
+          </figure>
+          <div class="chips">
+            <code class="chip">[House]</code>
+            <code class="chip">/town inspect</code>
+          </div>
+        </div>
+      </li>
+
+      <li class="step">
+        <div><div class="step-num"></div><div class="rail"></div></div>
+        <div class="step-card">
+          <h3>Wait for the Agent, then set a price</h3>
+          <figure class="shot">
+            <img src="images/rent.png" width="864" height="490" loading="lazy"
+                 alt="The rent slider screen, showing the House's Grade, Appeal, current price, and range.">
+            <figcaption>The rent slider, opened from the Plot screen or
+            <code class="chip">/town rent</code>.</figcaption>
+          </figure>
+          <p>Once a House is certified, the Inspector gives it a rent range; price it
+          anywhere inside that range with <code>/town rent</code>. About a week after
+          certification the Agent appraises the House and can stretch the top of that
+          range up to a quarter higher for a good-looking build. Nobody can move in until
+          the Agent has visited — so price it, and the Lease can open the same dawn the
+          appraisal lands.</p>
+          <div class="chips">
+            <code class="chip">/town rent &lt;plot&gt; &lt;price&gt;</code>
+          </div>
+        </div>
+      </li>
+
+      <li class="step">
+        <div><div class="step-num"></div><div class="rail"></div></div>
+        <div class="step-card">
+          <h3>Build a road to spawn and a Workplace</h3>
+          <figure class="shot">
+            <img src="images/road.png" width="900" height="501" loading="lazy"
+                 alt="A road of road-palette block, with a slab step and a stair step, lit by lanterns on posts, running from a lectern street to a fence gate.">
+            <figcaption>Slabs and stairs only — no full-block steps — lit, and reaching
+            the Town Hall.</figcaption>
+          </figure>
+          <p>Households need a Job as much as a bed. Build a Workplace — the Job's
+          workstation inside a proper building, plus a yard or work area outside for
+          farmers, butchers, and shepherds — sign it, and get it certified like a House.
+          Roads must be walkable without jumping (slabs and stairs, no full-block steps),
+          lit to 8 or higher, reach your Town Hall, and link on to spawn or another
+          connected town — that link is also what lets your town promote later.</p>
+          <figure class="shot">
+            <img src="images/workplace.png" width="900" height="494" loading="lazy"
+                 alt="A Farmer barn with a hydrated farmland yard and a standing [Work] farmer sign beside its door, marked 1.">
+            <figcaption>
+            <span class="marker-legend">
+              <span class="marker-chip"><span class="num">1</span> <code class="chip">[Work] farmer</code></span>
+              <span class="marker-chip">the workstation inside</span>
+              <span class="marker-chip">a fenced yard sharing the building's own wall</span>
+            </span>
+            </figcaption>
+          </figure>
+          <div class="chips">
+            <code class="chip">[Work] &lt;job&gt;</code>
+          </div>
+        </div>
+      </li>
+
+      <li class="step">
+        <div><div class="step-num"></div><div class="rail"></div></div>
+        <div class="step-card">
+          <h3>Keep the town fed and safe</h3>
+          <p>Any food item in the Granary counts at its ordinary hunger value; Residents
+          eat from it every dawn and a Household leaves if it goes hungry three days
+          running. Safety comes from lighting, walls, and keeping hostile mobs out. Let
+          either need stay in the red for seven days straight and the whole town enters
+          distress: rent maximums fall to Hamlet levels until it recovers.</p>
+          <div class="chips">
+            <code class="chip">/town status</code>
+          </div>
+        </div>
+      </li>
+
+      <li class="step">
+        <div><div class="step-num"></div><div class="rail"></div></div>
+        <div class="step-card">
+          <h3>Read the Review and the Notice Board maps</h3>
+          <p>About once a month, if the town changed, the Reviewer visits and scores five
+          dimensions — Safety, Roads, Housing, Work, and Beauty — then writes a Review
+          naming the three weakest things to fix. Run <code>/town review</code> to read
+          it, and check the item frames around the Notice Board for the overhead map and
+          its section-by-section notes.</p>
+          <div class="chips">
+            <code class="chip">/town review</code>
+          </div>
+        </div>
+      </li>
+
+      <li class="step">
+        <div><div class="step-num"></div><div class="rail"></div></div>
+        <div class="step-card">
+          <h3>Grow through the Tiers</h3>
+          <p>Run <code>/town promote</code> to see the next Tier's requirements — enough
+          Residents, certified Workplaces, a lit and connected road network, a minimum
+          Score, and that road link to spawn — each marked met or unmet. Once the
+          deterministic ones pass, <code>/town promote apply</code> requests a Reviewer
+          visit within a day; on a pass the charter fee is paid from the Treasury and
+          your town's caps grow. Tiers are never lost — neglect leads to distress, not
+          demotion.</p>
+          <div class="chips">
+            <code class="chip">/town promote</code>
+            <code class="chip">/town promote apply</code>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Tier</th><th>Claim cap</th><th>Buildings</th><th>Residents</th><th>Max Grade</th><th>Unlocks</th></tr></thead>
+              <tbody>
+                <tr><td>Hamlet</td><td>6,400 cols</td><td>8</td><td>6</td><td>3</td><td>—</td></tr>
+                <tr><td>Village</td><td>20,000 cols</td><td>16</td><td>16</td><td>4</td><td>Ore Mines, Teacher</td></tr>
+                <tr><td>Town</td><td>44,000 cols</td><td>40</td><td>40</td><td>5</td><td>Smith (needs an iron Mine)</td></tr>
+                <tr><td>City</td><td>92,000 cols</td><td>100</td><td>100</td><td>5</td><td>Scholar</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>To reach</th><th>Residents</th><th>Basics green</th><th>Workplaces</th><th>Roads</th><th>Road link</th><th>Score</th><th>Fee</th></tr></thead>
+              <tbody>
+                <tr><td>Village</td><td>5</td><td>7 days</td><td>3, 2 job types</td><td>100% connected</td><td>Connected</td><td>40</td><td>9 diamonds + 16 lanterns</td></tr>
+                <tr><td>Town</td><td>14</td><td>14 days</td><td>6, 3 job types</td><td>100% conn., 80% lit</td><td>Connected</td><td>55</td><td>29 diamonds + 64 glass</td></tr>
+                <tr><td>City</td><td>35</td><td>14 days</td><td>12, 5 job types</td><td>100% conn., 90% lit, 60% wide</td><td>Connected</td><td>70</td><td>94 diamonds + 1 beacon</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </li>
+
+      <li class="step">
+        <div><div class="step-num"></div></div>
+        <div class="step-card">
+          <h3>At Village, add a School and a Mine</h3>
+          <figure class="shot">
+            <img src="images/school-mine.png" width="900" height="553" loading="lazy"
+                 alt="A School building beside a Mine building, each with its own door sign.">
+            <figcaption>
+            <span class="marker-legend">
+              <span class="marker-chip"><code class="chip">[School]</code></span>
+              <span class="marker-chip"><code class="chip">[Mine] iron</code></span>
+            </span>
+            </figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="images/shaft.png" width="766" height="784" loading="lazy"
+                 alt="A slab-and-stair shaft descending eight levels through stone, cut away on two faces so every step is visible, lit by lanterns set into the wall.">
+            <figcaption>
+            <span class="marker-legend">
+              <span class="marker-chip">the shaft is a road: slabs and stairs down, lit</span>
+            </span>
+            </figcaption>
+          </figure>
+          <p>Village unlocks two new Workplaces. A <code>[School]</code> sign is the
+          Teacher's Workplace — every Teacher on staff opens five School places, which is
+          what lets families with children move in at all. A <code>[Mine]</code> sign at
+          a shaft mouth opens an Ore Mine, the only place your town spends its currency:
+          you pay Residents a wage to dig one ore or stone and deliver it to the Output
+          chest. A Hamlet may not run a Mine; a Village may run one, growing with Tier.</p>
+          <div class="chips">
+            <code class="chip">[School]</code>
+            <code class="chip">[Mine] &lt;product&gt;</code>
+          </div>
+        </div>
+      </li>
+
+    </ol>
+  </section>
+
+  <section class="signs">
+    <p class="section-kicker">Reference</p>
+    <h2>Every sign the mod reads</h2>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Sign</th><th>Placed</th><th>Marks</th></tr></thead>
+        <tbody>
+          <tr><td><code class="chip">[House]</code></td><td>Beside the entry door</td><td>A House Plot</td></tr>
+          <tr><td><code class="chip">[Work] &lt;job&gt;</code></td><td>Beside the entry door</td><td>A Workplace Plot</td></tr>
+          <tr><td><code class="chip">[School]</code></td><td>Beside the entry door</td><td>A Workplace Plot for Teachers</td></tr>
+          <tr><td><code class="chip">[Treasury]</code></td><td>On or beside a chest, barrel, or shulker box</td><td>The town's Treasury — exactly one</td></tr>
+          <tr><td><code class="chip">[Granary]</code></td><td>On or beside a chest or barrel</td><td>The town's Granary — exactly one</td></tr>
+          <tr><td><code class="chip">[Notice]</code></td><td>Any block</td><td>The Notice Board — optional</td></tr>
+          <tr><td><code class="chip">[Mine] &lt;product&gt;</code></td><td>At the shaft mouth</td><td>An Ore Mine Plot</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="cheatsheet">
+    <p class="section-kicker">Reference</p>
+    <h2>Command cheat sheet</h2>
+    <p class="section-intro">Every one of these also opens from the matching in-world
+    sign or screen — typing is never required.</p>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td>/town</td><td>Open the Town screen</td></tr>
+          <tr><td>/town status</td><td>The Notice Board's text, in chat</td></tr>
+          <tr><td>/town market [page]</td><td>Every open Lease on the server</td></tr>
+          <tr><td>/town rent &lt;plot&gt; &lt;price&gt;</td><td>Set a House's weekly rent</td></tr>
+          <tr><td>/town wage &lt;plot&gt; &lt;wage&gt;</td><td>Set a Mine's or School's weekly wage</td></tr>
+          <tr><td>/town inspect [plot]</td><td>Queue a Plot for the next dawn's Inspector</td></tr>
+          <tr><td>/town evict &lt;plot&gt;</td><td>End a Lease, with confirmation</td></tr>
+          <tr><td>/town promote</td><td>See the next Tier's requirements</td></tr>
+          <tr><td>/town promote apply</td><td>Request a promotion Review</td></tr>
+          <tr><td>/town review</td><td>Read the latest Review</td></tr>
+          <tr><td>/town members</td><td>See roles; invite/remove/promote/demote/transfer &lt;player&gt;</td></tr>
+          <tr><td>/town hud on|off</td><td>Toggle the Safety/Provisions/Shelter sidebar</td></tr>
+          <tr><td>/town titles on|off</td><td>Toggle the title shown entering a Claim</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="tipbox">
+    <div class="tips">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="10" stroke="var(--accent)" stroke-width="2"/>
+        <path d="M12 8v5" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="12" cy="16" r="1" fill="var(--accent)"/>
+      </svg>
+      <p><strong>What the Inspector will fault most often:</strong> a room with no bed,
+      a gap in the walls or roof the fill leaks out through, a floor block lit under 8,
+      and a door with no walkable, lit road within 32 blocks. Fix those four first.</p>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    A step-by-step guide to If You Build It, a server-side Fabric mod for Minecraft 1.21.8.
+  </div>
+</footer>
+
+<script>
+(function(){
+  try {
+    var btn = document.getElementById('themeToggle');
+    var root = document.documentElement;
+    var saved = localStorage.getItem('ifybi-theme');
+    if (saved === 'light' || saved === 'dark') {
+      root.setAttribute('data-theme', saved);
+    }
+    function current(){
+      var attr = root.getAttribute('data-theme');
+      if (attr) return attr;
+      return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    btn.addEventListener('click', function(){
+      var next = current() === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('ifybi-theme', next); } catch (e) {}
+    });
+  } catch (e) {}
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,34 @@
+pluginManagement {
+	repositories {
+		maven {
+			name = 'Fabric'
+			url = 'https://maven.fabricmc.net/'
+		}
+		mavenCentral()
+		gradlePluginPortal()
+	}
+}
+
+plugins {
+	// Lets Gradle fetch a JDK 21 when the machine has none, so a fresh checkout
+	// builds without anyone installing a JDK by hand. It only ever downloads;
+	// an already-present JDK 21 is used as-is.
+	id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+rootProject.name = 'ifybi'
+
+// ADR-0007: two subprojects, one boundary (ADR-0005); ADR-0009 adds a third.
+//   rules   — plain Java, no Minecraft on the classpath, JUnit 5.
+//   mod     — Fabric Loom, depends on rules.
+//   service — plain Java, no Minecraft on the classpath, JUnit 5; the rating
+//             service of docs/06-rating-service.md. Depends on neither of the
+//             other two: it never runs inside the game.
+include 'rules'
+include 'mod'
+// The public snapshot mirror (docs/adr/0010-public-snapshot-mirror.md) ships
+// without service/, so this only includes it when the folder is present —
+// the private build's behaviour is unchanged.
+if (file('service').exists()) {
+	include 'service'
+}

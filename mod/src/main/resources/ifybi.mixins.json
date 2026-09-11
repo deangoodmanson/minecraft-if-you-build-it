@@ -1,0 +1,21 @@
+{
+	"required": true,
+	"minVersion": "0.8",
+	"package": "ifybi.mod.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"_comment": "ADR-0002: prefer the Fabric API; use a mixin only where the API is not enough, and list each one here with the reason it exists. Mixins are the fragile part across Minecraft versions, so every entry below must say what it overrides and what breaks without it. The full reason is in each class's javadoc; docs/m0/puppet-control.md lists them with the vanilla behaviour each one stops.",
+	"_mixins": {
+		"VillagerProfessionMixin": "Refuses, for villagers tagged as Puppets only, any change of profession to none or nitwit. Overrides vanilla's ResetProfession behaviour (CORE priority 10), which strips the profession of any villager with no JOB_SITE memory, 0 trading experience and level 1 — which every Puppet is. Without it a Puppet loses its job the first time its workstation is out of sight, and docs/mechanics/06 requires that it never does.",
+		"VillagerBreedingMixin": "Returns false from Villager#canBreed for tagged villagers only. Overrides the two vanilla reads of it, InteractWith's breed-target pick and VillagerMakeLove#isBreedingPossible, both in the IDLE package. Without it a town's Puppets breed and population stops being the mod's decision (docs/mechanics/06: 'Breeding is off for Puppets').",
+		"SignTextMixin": "Calls ifybi.mod.world.PlotSigns after SignBlockEntity#updateSignText has written a sign's front text, so that [House], [Treasury], [Granary] and [Notice] are validated on placement (docs/mechanics/02). Overrides nothing: it is a TAIL injection that only reads the finished text. There is no sign-edit event in the Fabric API at 0.136.1, and the whole packet path in ServerGamePacketListenerImpl is private. Without it no sign ever marks a Plot and a refused sign gives no reason, which docs/mechanics/01 principle 6 forbids."
+	},
+	"server": [],
+	"mixins": [
+		"SignTextMixin",
+		"VillagerBreedingMixin",
+		"VillagerProfessionMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

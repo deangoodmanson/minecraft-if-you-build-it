@@ -1,0 +1,29 @@
+{
+	"schemaVersion": 1,
+	"id": "ifybi",
+	"version": "${version}",
+	"name": "If You Build It",
+	"description": "Turns a base into a town: inspectors certify builds, an agent prices them, households move in and pay rent. Server-side only; vanilla clients join without installing anything.",
+	"authors": [
+		"Rob"
+	],
+	"contact": {
+		"sources": "https://github.com/robbynshaw/minecraft-if-you-build-it"
+	},
+	"license": "Apache-2.0",
+	"environment": "server",
+	"entrypoints": {
+		"server": [
+			"ifybi.mod.IfYouBuildIt"
+		]
+	},
+	"mixins": [
+		"ifybi.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=${loader_version}",
+		"minecraft": "~${minecraft_version}",
+		"java": ">=21",
+		"fabric-api": "*"
+	}
+}

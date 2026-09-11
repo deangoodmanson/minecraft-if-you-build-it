@@ -1,0 +1,69 @@
+// The rules module: plain Java, no Minecraft on the classpath (ADR-0005).
+// Rules are pure functions over a Snapshot; they run in JUnit, in the
+// economy simulator, and on a worker thread inside the mod, identically.
+//
+// Nothing Minecraft-shaped may ever be added here. That is the whole point.
+plugins {
+	id 'java-library'
+	id 'application'
+}
+
+// The economy simulator (docs/07-testing.md, docs/05-roadmap.md): the same
+// rules run for thousands of dawns and write docs/sim/report.md.
+application {
+	mainClass = 'ifybi.rules.sim.Simulator'
+}
+
+tasks.named('run') {
+	args '--out', rootProject.file('docs/sim').absolutePath
+	systemProperty 'ifybi.config', rootProject.file('config/ifybi.toml').absolutePath
+}
+
+// One shipped config, `config/ifybi.toml` (ADR-0007). The build copies it onto
+// the rules classpath so `Config.defaults()` finds it inside the jar too; the
+// file in the repository is the only source.
+tasks.named('processResources') {
+	from(rootProject.file('config/ifybi.toml'))
+}
+
+// The generated tables in docs/mechanics (docs/mechanics/12-economy.md, "Anchors").
+tasks.register('genTables', JavaExec) {
+	group = 'documentation'
+	description = 'Render the derived economy into the mechanics docs.'
+	classpath = sourceSets.main.runtimeClasspath
+	mainClass = 'ifybi.rules.docs.Tables'
+	systemProperty 'ifybi.config', rootProject.file('config/ifybi.toml').absolutePath
+	args '--docs', rootProject.file('docs/mechanics').absolutePath
+}
+
+tasks.register('checkTables', JavaExec) {
+	group = 'verification'
+	description = 'Fail if a generated doc table has drifted from the derivation.'
+	classpath = sourceSets.main.runtimeClasspath
+	mainClass = 'ifybi.rules.docs.Tables'
+	systemProperty 'ifybi.config', rootProject.file('config/ifybi.toml').absolutePath
+	args '--check', '--docs', rootProject.file('docs/mechanics').absolutePath
+	inputs.file(rootProject.file('config/ifybi.toml'))
+	inputs.dir(rootProject.file('docs/mechanics'))
+}
+
+tasks.named('check') {
+	dependsOn 'checkTables'
+}
+
+dependencies {
+	testImplementation platform("org.junit:junit-bom:${rootProject.junit_version}")
+	testImplementation 'org.junit.jupiter:junit-jupiter'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+	useJUnitPlatform()
+	// Tests read tuning values from the shipped config, never from a copy
+	// (docs/07-testing.md, "Test data lives with the docs").
+	systemProperty 'ifybi.config', rootProject.file('config/ifybi.toml').absolutePath
+	inputs.file(rootProject.file('config/ifybi.toml'))
+	testLogging {
+		events 'passed', 'skipped', 'failed'
+	}
+}

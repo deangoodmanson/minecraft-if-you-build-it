@@ -1,0 +1,928 @@
+# If You Build It — tuning values
+#
+# Every number here is a tuning value from docs/mechanics. The rules read this
+# file and nothing else; tests and the economy simulator read the same file
+# (docs/07-testing.md, "Test data lives with the docs"), so a change to a
+# mechanic changes the doc, this file, and the test together or the build fails.
+#
+# Format is TOML: it is the only common config format that carries the comments
+# that cite the source doc, and its flat "section + key" shape maps one to one
+# onto the dotted keys the mechanics docs name. `ifybi.rules.Config` parses the
+# subset used here with no dependencies and no Minecraft (ADR-0005, ADR-0007).
+#
+# Keys are read as their dotted form: [agent] arrivalDays -> "agent.arrivalDays".
+#
+# MOST OF THE ECONOMY IS NOT HERE. Rent ranges, Job incomes, wage ranges, Tier
+# ceilings, charter fees and mine yields are *derived* from the anchors in
+# [economy], [jobs.multiplier], [leases], [wages], [mines] and [tiers] below by
+# `ifybi.rules.economy.Economy`, and rendered into the docs by `:rules:genTables`
+# (docs/mechanics/12-economy.md, "Anchors").
+
+# =====================================================================
+# Time (docs/mechanics/README.md "Time")
+# =====================================================================
+[time]
+daysPerWeek = 7
+# Minutes of server uptime in one in-game day. Informational; the rules count dawns.
+minutesPerDay = 20
+
+# =====================================================================
+# The economy anchors (docs/mechanics/12-economy.md, "Anchors")
+# =====================================================================
+[economy]
+# A Grade 1 Hamlet worker's income, marks per day. Every income, rent, wage,
+# ceiling and fee in the game is a multiple of this one number.
+# docs/mechanics/06-residents-and-jobs.md — the income table
+baseIncome = 8
+# Hunger points a Farmer's rent buys per mark. The mark table prices bread at 1
+# mark and vanilla feeds 5 hunger points for it, which is what makes 07's design
+# target hold: a Grade 3 Farmer paying half its income feeds about seven adults.
+foodHungerPointsPerMark = 5
+
+[economy.gradeCurve]
+# What a Grade is worth, as a multiple of Grade 1. Income, and through it every
+# rent and wage, scales on this curve.
+# docs/mechanics/06-residents-and-jobs.md — "Grades 2 and 4 interpolate"
+1 = 1.0
+2 = 1.5
+3 = 2.0
+4 = 2.6
+5 = 3.25
+
+[jobs.multiplier]
+# What each world-paid Job earns, as a multiple of the base income. Mine worker
+# and Teacher are owner-paid and have no multiplier: their income is the Wage.
+# docs/mechanics/06-residents-and-jobs.md — the Jobs table
+farmer = 0.75
+butcher = 1.0
+shepherd = 1.0
+lumberjack = 1.0
+fisher = 0.75
+quarrier = 1.0
+smith = 1.75
+scholar = 1.5
+
+[jobs.gated]
+# A GATED Job needs something else in the town before anyone can work it, so a
+# rent maximum may not be derived from it: the Smith wants a certified iron Ore
+# Mine (06). Every other Job is ungated and defaults to false.
+# docs/mechanics/04-inspector.md — "Rent range"; docs/sim/findings.md F13
+smith = true
+
+[jobs.unlock]
+# The Tier at which each Job unlocks.
+# docs/mechanics/09-charter-tiers.md — the ladder, "Jobs"
+farmer = "hamlet"
+butcher = "hamlet"
+shepherd = "hamlet"
+lumberjack = "hamlet"
+fisher = "hamlet"
+quarrier = "hamlet"
+mineWorker = "village"
+teacher = "village"
+smith = "town"
+scholar = "city"
+
+# =====================================================================
+# 02 Towns and Plots
+# =====================================================================
+[claims]
+# Minimum blocks between two Claims. Zero means Claims may touch.
+# docs/mechanics/02-towns-and-plots.md, docs/03-prd.md F1 — "defaults to zero"
+minGap = 0
+# Days a breached Border keeps its last sealed footprint before the Claim shrinks.
+# docs/mechanics/02-towns-and-plots.md — Breach
+breachGraceDays = 3
+
+[towns]
+# Days after the Town Hall is broken before the town dissolves.
+dissolveGraceDays = 7
+# Real days offline before the longest-standing Owner succeeds the Founder.
+successionDays = 30
+# A player may hold a role in at most this many towns, and found at most one.
+# docs/mechanics/12-economy.md — Exploits
+rolesPerPlayer = 3
+foundedPerPlayer = 1
+
+[protection]
+# The minimal built-in land protection: non-members cannot place or break inside
+# a Claim. On by default; off with this one line; steps aside for a claim mod.
+# docs/mechanics/02-towns-and-plots.md, docs/adr/0006-protect-what-we-create.md
+land = true
+# Mod ids that mean the server already runs a claim mod. When one of these is
+# loaded the built-in land lock turns itself off and says so in the log; the
+# mod's own objects — Plot signs, the marked chests, Puppets, the Charter —
+# stay protected either way.
+# docs/adr/0006-protect-what-we-create.md — "The list of known mods is configuration"
+knownClaimMods = ["openpartiesandclaims", "flan", "ftbchunks", "cadmus", "argonauts"]
+
+# =====================================================================
+# 03 Structures
+# =====================================================================
+[structures.house]
+minFloorBlocks = 12
+gradeFloorBlocks = 30
+floorBlocksPerBed = 6
+fillLimit = 4096
+roadWithin = 32
+minLight = 8
+# Distinct furnishing kinds a House needs for the furnishing criterion, and a
+# Workplace building needs from its Job's list.
+# docs/mechanics/03-structures.md — "At least three distinct furnishing blocks"
+gradeFurnishings = 3
+exteriorMaterials = 4
+exteriorMaxShare = 0.6
+grade5SecondFloorGap = 3
+# An opening of at most this many blocks still divides two rooms; wider and the
+# interior is one room. docs/mechanics/03-structures.md — "a gap of at most 2 blocks"
+roomGapBlocks = 2
+# A unit with fewer exterior boundary blocks than this cannot earn the exterior
+# variety criterion. docs/mechanics/03-structures.md — "fewer than 8 exterior
+# boundary blocks cannot earn this"
+exteriorMinBlocks = 8
+
+[structures.workplace.capacity]
+# Workers a Workplace of each Grade employs.
+# docs/mechanics/03-structures.md — "Grade and capacity"
+g1 = 1
+g2 = 1
+g3 = 2
+g4 = 3
+g5 = 4
+
+[structures.yard]
+# A yard — the work area of a Farmer, a Butcher or a Shepherd — is a sealed area
+# outside one of the building's outdoor doors, and it must be UNDER this many
+# columns: a yard of exactly this many is too large, as a House fill of exactly
+# structures.house.fillLimit cells is not enclosed. It is what bounds the yard fill, as structures.house.fillLimit
+# bounds the House fill.
+# docs/mechanics/03-structures.md — "is under 2,048 columns"
+maxColumns = 2048
+
+[structures.workplace.radius]
+# How far a work area that cannot be fenced reaches from the entry door, in
+# blocks: a forest, a lake, a pit. The reach is the same up and down as it is
+# sideways (docs/m1b/geometry-notes.md, note 6).
+# docs/mechanics/03-structures.md — the work-area table, "Radius 24", "Radius 12"
+lumberjack = 24
+fisher = 12
+quarrier = 12
+
+# What each Job's work area must hold for Grade 1, 3 and 5. Grades 2 and 4 are
+# the midpoints, rounded up (docs/m1b/geometry-notes.md, note 4).
+# docs/mechanics/03-structures.md — the work-area table, "Grade 1 / 3 / 5 count"
+[structures.workplace.count.farmer]
+# Hydrated farmland with a crop, inside the yard.
+g1 = 32
+g3 = 96
+g5 = 192
+
+[structures.workplace.count.butcher]
+# Cows, pigs, chickens or rabbits inside the yard.
+g1 = 6
+g3 = 16
+g5 = 32
+
+[structures.workplace.count.shepherd]
+# Sheep inside the yard.
+g1 = 6
+g3 = 16
+g5 = 32
+
+[structures.workplace.count.lumberjack]
+# Log blocks with leaves above them, within the radius.
+g1 = 24
+g3 = 72
+g5 = 144
+
+[structures.workplace.count.fisher]
+# Water surface blocks within the radius.
+g1 = 40
+g3 = 120
+g5 = 240
+
+[structures.workplace.count.quarrier]
+# Exposed stone or deepslate faces within the radius.
+g1 = 200
+g3 = 600
+g5 = 1200
+
+[structures.workplace.count.smith]
+# Anvils, furnaces, grindstones and smithing tables inside the building.
+g1 = 3
+g3 = 6
+g5 = 10
+
+[structures.workplace.count.teacher]
+# Bookshelves and lecterns inside the building.
+g1 = 2
+g3 = 6
+g5 = 12
+
+[structures.workplace.count.scholar]
+# Bookshelves, lecterns and brewing stands inside the building.
+g1 = 4
+g3 = 10
+g5 = 16
+
+[roads]
+# The road palette. Roads are not marked: a road block is any block in this list
+# (docs/mechanics/03-structures.md, "Road") — dirt path, gravel, any stone brick,
+# cobblestone and its variants, any concrete, any polished stone, packed mud,
+# bricks, and any slab or stair of those. The palette is closed and configurable
+# per server. Entries are block ids matched with `*` wildcards, after a trailing
+# `_slab` or `_stairs` is stripped, so a whole family comes in on one line.
+# Natural ground wears the palette too, which is why a road block counts only
+# once its segment reaches the Town Hall's graph or a certified Structure's door
+# path (03, "Road"; docs/m0/chunk-reads.md, finding 2).
+palette = ["minecraft:dirt_path", "minecraft:gravel", "minecraft:packed_mud", "minecraft:bricks", "*stone_brick*", "*cobblestone*", "*_concrete", "minecraft:polished_*"]
+# How near the Town Hall a Structure's road must come to count as connected.
+# docs/mechanics/03-structures.md — "to within 8 blocks of the Town Hall"
+hallRadius = 8
+# Hubs a road link is measured to. Empty means the world spawn, which is the
+# documented default; an admin adds "world:x,y,z" entries for spawn gates or plazas.
+# docs/mechanics/03-structures.md — "Hubs are configured, `roads.hubs`"
+hubs = []
+# Blocks a road may end from a hub and still count as connected.
+# docs/mechanics/03-structures.md — "within `roads.hubRadius` blocks of a hub, default 48"
+hubRadius = 48
+# Cap on the off-thread road link search, in blocks of route.
+# docs/mechanics/03-structures.md — "capped at `roads.linkMaxLength`, default 8,000"
+linkMaxLength = 8000
+linkRecheckDays = 7
+minLight = 8
+# The road link's litShare: share of route blocks with block light 8 or more.
+# A separate key from `minLight` above, which is the Reviewer's Road quality
+# measure over the Claim; this one is the link search's own measure over the
+# route to a hub, and 03 gives it the same default independently.
+# docs/mechanics/03-structures.md — "Road link" — "its lit share, the share of
+# route blocks with block light 8 or more"
+litLight = 8
+
+# =====================================================================
+# 04 Inspector
+# The rent range is derived, not tabulated: see [economy], [leases] and
+# docs/mechanics/04-inspector.md, "Rent range".
+# =====================================================================
+[inspector.spotCheck]
+# docs/mechanics/04-inspector.md — "Spot checks"
+chance = 0.05
+chanceWhenChanged = 0.50
+graceDays = 3
+
+[inspector]
+requestCooldownDays = 1
+
+# =====================================================================
+# 14 Agent and Appraisals
+# =====================================================================
+[agent]
+# Days between certification and the Agent's Appraisal visit.
+# docs/mechanics/14-agent.md — "booked for `agent.arrivalDays` later, default 7"
+arrivalDays = 7
+# Days before a House may be re-appraised. Never configurable below 30.
+# docs/mechanics/14-agent.md; floor asserted in docs/02-domain-model.md
+reappraisalDays = 30
+reappraisalDaysFloor = 30
+
+[agent.appeal]
+# m = multiplierMin + (multiplierMax - multiplierMin) * appeal / 100
+# 0.75 at 0, 1.00 at 50, 1.25 at 100.
+# docs/mechanics/14-agent.md — Appeal
+multiplierMin = 0.75
+multiplierMax = 1.25
+neutral = 50
+# Later Appraisals average half-and-half with the standing Appeal.
+blend = 0.5
+
+# =====================================================================
+# 05 Leases and Market
+# =====================================================================
+[leases]
+# Length of a Term. A Household's rent does not change until its Term ends.
+# docs/mechanics/05-leases-and-market.md — "a Term of `leases.termDays`, default 60"
+termDays = 60
+# Rent may not exceed this share of the worker's Job income. THE anchor the whole
+# rent table is derived from: rent max = affordabilityShare x the best world-paid
+# income the Tier unlocks at that Grade.
+# docs/mechanics/05-leases-and-market.md — "Affordability"
+affordabilityShare = 0.5
+# The minimum of a rent range, as a share of its maximum.
+# docs/mechanics/04-inspector.md — "Rent range"
+rentFloorShare = 0.4
+# At renewal a Household moves only for at least this much better value.
+# docs/mechanics/05-leases-and-market.md — "Terms"; lowered from 0.25, docs/sim/findings.md F4
+relocationImprovement = 0.15
+
+[leases.quality]
+# quality = (base + perGrade * Grade) * m; a Grade 3 house at Appeal 50 is worth 10.
+# docs/mechanics/05-leases-and-market.md — "How Households choose"
+base = 4
+perGrade = 2
+
+# =====================================================================
+# 06 Residents and Jobs
+# =====================================================================
+[households.mix]
+# Shares of arrivals by Household shape. Must sum to 1.0.
+# docs/mechanics/06-residents-and-jobs.md — Households table
+single = 0.50
+couple = 0.20
+familyOneChild = 0.15
+familyTwoChildren = 0.15
+
+[households]
+unschooledLeaveDays = 7
+
+[residents]
+unemployedLeaveDays = 7
+
+[school]
+# School places one staffed Teacher provides.
+# docs/mechanics/06-residents-and-jobs.md — "`school.classSize` School places, default 5"
+classSize = 5
+
+[desirability]
+# desirability = min + (max - min) * (needsWeight * needs + scoreWeight * score)
+# docs/mechanics/06-residents-and-jobs.md — "Desirability"
+min = 0.5
+max = 2.0
+needsWeight = 0.6
+scoreWeight = 0.4
+
+[travel]
+# far = clamp(1 - (distance - freeDistance) / falloff, farMin, 1)
+# docs/mechanics/06-residents-and-jobs.md — "Arrivals"
+freeDistance = 500
+falloff = 6000
+farMin = 0.25
+# lit = litBase + litWeight * litShare; an unconnected town uses litShare 0.
+litBase = 0.5
+litWeight = 0.5
+# An unconnected town counts this many times its straight-line distance.
+unconnectedDistanceFactor = 2.0
+
+[arrivals]
+# Expected arrivals per dawn = desirability * travel * arrivals.rate / time.daysPerWeek,
+# in Households: the expectation in 06 is read per WEEK.
+# docs/mechanics/06-residents-and-jobs.md — "Arrivals"; docs/sim/findings.md F2
+rate = 1.0
+# Arrivals are halved below the yellow threshold on any need.
+yellowFactor = 0.5
+
+[puppets]
+# Vanilla villager trading for tagged Puppets. Off, or every town is the best
+# trading hall on the server.
+# docs/mechanics/06-residents-and-jobs.md — "Trades are off by default"
+vanillaTrades = false
+breeding = false
+
+# =====================================================================
+# 07 Basic Needs
+# =====================================================================
+[needs.food]
+adultPerDay = 4
+childPerDay = 2
+
+[needs]
+hungryLeaveDays = 3
+distressDays = 7
+
+[needs.provisions]
+# Provisions is days of reserve. The score is days / greenDays x 100, capped at 100.
+# docs/mechanics/06-residents-and-jobs.md — "Desirability"; docs/sim/findings.md F11
+greenDays = 7
+yellowDays = 2
+
+[needs.safety]
+greenScore = 70
+yellowScore = 40
+redExodusShare = 0.10
+spawnableWeight = 30
+darkRoadWeight = 20
+mobsWeight = 10
+mobsPerFullPenalty = 10
+breachPenalty = 15
+
+[needs.safety.incident]
+mobNearPuppet = 3
+puppetKilled = 15
+explosion = 10
+
+[needs.safety.incidentDecay]
+mobNearPuppet = 1
+puppetKilled = 3
+explosion = 3
+
+[needs.shelter]
+greenScore = 100
+yellowScore = 90
+
+[needs.history]
+days = 7
+
+# =====================================================================
+# 08 Reviewer and Scoring
+# =====================================================================
+[score.weight]
+safety = 20
+roads = 20
+housing = 15
+work = 20
+# Fixed by design; the ceiling on a remote, subjective judgment.
+beauty = 25
+
+[score.roads]
+connectivity = 0.40
+lit = 0.30
+width = 0.15
+continuity = 0.15
+
+[score.housing]
+# Mean Grade against the Tier max, and the share of Houses LET — not beds filled.
+# docs/mechanics/08-reviewer-and-scoring.md; docs/sim/findings.md F10
+meanGrade = 0.60
+housesLet = 0.40
+
+[score.work]
+meanGrade = 0.40
+employed = 0.40
+diversity = 0.20
+# Job types that count as full diversity for the Work dimension.
+diversityTarget = 5
+
+[score.beauty]
+initial = 50
+blend = 0.5
+
+[review]
+# Days between the Reviewer's Visits. Never below 14.
+# docs/mechanics/08-reviewer-and-scoring.md — "default 30 and never below 14"
+intervalDays = 30
+intervalDaysFloor = 14
+promotionVisitDays = 1
+
+# =====================================================================
+# 09 Charter Tiers
+# Ceilings and charter fees are DERIVED; see [tiers] feeDays and typicalRentShare.
+# =====================================================================
+[tiers]
+order = ["hamlet", "village", "town", "city"]
+# A charter fee is this many days of the current Tier's ceiling income, rounded
+# to whole currency items.
+# docs/mechanics/09-charter-tiers.md — "about ten to thirteen days"
+feeDays = 12
+# A Tier's ceiling is residentCap x typicalRentShare x the rent maximum at the
+# Tier's top House Grade: what a full town charging a typical rent takes a day.
+# docs/mechanics/09-charter-tiers.md — "The curve"
+typicalRentShare = 0.6
+
+[tiers.hamlet]
+claimArea = 6400
+searchBox = 80
+# Raised from 6 so a Hamlet has room for the Workplaces the Village promotion
+# asks for and more than three Houses (docs/sim/findings.md F3).
+buildingCap = 8
+residentCap = 6
+maxHouseGrade = 3
+
+[tiers.village]
+claimArea = 20000
+searchBox = 144
+buildingCap = 16
+residentCap = 16
+maxHouseGrade = 4
+
+[tiers.town]
+claimArea = 44000
+searchBox = 208
+buildingCap = 40
+residentCap = 40
+maxHouseGrade = 5
+
+[tiers.city]
+claimArea = 92000
+searchBox = 304
+buildingCap = 100
+residentCap = 100
+maxHouseGrade = 5
+
+[promote.village]
+residents = 5
+basicsGreenDays = 7
+workplaces = 3
+jobTypes = 2
+roadConnectivity = 1.0
+roadLit = 0.0
+roadWidth = 0.0
+linkRequired = true
+meanHouseGrade = 0.0
+score = 40
+feeMaterials = "16 lanterns"
+
+[promote.town]
+residents = 14
+basicsGreenDays = 14
+workplaces = 6
+jobTypes = 3
+roadConnectivity = 1.0
+roadLit = 0.80
+roadWidth = 0.0
+linkRequired = true
+meanHouseGrade = 2.5
+score = 55
+feeMaterials = "64 glass"
+
+[promote.city]
+residents = 35
+basicsGreenDays = 14
+workplaces = 12
+jobTypes = 5
+roadConnectivity = 1.0
+roadLit = 0.90
+roadWidth = 0.60
+linkRequired = true
+meanHouseGrade = 3.5
+score = 70
+feeMaterials = "1 beacon"
+
+# =====================================================================
+# 10 Competition
+# =====================================================================
+[standing]
+initialElo = 1000
+k = 24
+pairwiseOpponents = 3
+seasonMonths = 3
+seasonRegression = 0.5
+
+# =====================================================================
+# 12 Economy
+# =====================================================================
+[currency]
+# The server's currency item. Any stackable item.
+# docs/mechanics/12-economy.md — "Marks and the peg"
+item = "minecraft:diamond"
+# The peg: internal marks per currency item.
+# docs/mechanics/12-economy.md — "currency.marksPerUnit = 40"
+marksPerUnit = 40
+# Optional smaller denomination, as "item:unitsPerCurrencyItem". "none" disables it.
+smallChange = "none"
+# Settlement mode: "currency", "goods", or "split".
+# docs/mechanics/12-economy.md — Settlement modes table; currency is the default
+mode = "currency"
+# Share of rent settled as currency when mode = "split"; the rest arrives as goods.
+# docs/mechanics/12-economy.md — "Split share"; chosen in docs/sim/findings.md F12.
+splitCurrencyShare = 0.6
+
+[treasury]
+# Room in the Treasury chest, in whole currency items. A single chest of the
+# default currency item: 27 slots of 64 (02 "Shared containers").
+capacityUnits = 1728
+
+[ledger]
+# Days of income the per-town ledger holds when the Treasury chest is full.
+# docs/mechanics/12-economy.md — "`ledger.holdDays` | 14"
+holdDays = 14
+
+[payout]
+# Scales every Resident's income.
+# docs/mechanics/12-economy.md — Admin knobs
+multiplier = 1.0
+# Share of income kept above the daily cap.
+aboveCap = 0.5
+# Share of rent that vanishes before it reaches the ledger.
+levy = 0.0
+# Marks per town per day before diminishing returns, as a multiple of the Tier's
+# derived ceiling. `payout.dailyCap.<tier>` is derived from it.
+dailyCapFactor = 1.25
+
+[payout.job]
+# Per-Job scaling, `payout.job.<name>`, default 1.0 for every Job.
+# docs/mechanics/12-economy.md — Admin knobs
+farmer = 1.0
+butcher = 1.0
+shepherd = 1.0
+lumberjack = 1.0
+fisher = 1.0
+quarrier = 1.0
+smith = 1.0
+scholar = 1.0
+mineWorker = 1.0
+teacher = 1.0
+
+[marks.item]
+# The mark table: marks per item, for goods and split settlement.
+# docs/mechanics/06-residents-and-jobs.md — "The mark table"
+cobblestone = 0.1
+stone = 0.2
+deepslate = 0.2
+bread = 1
+carrot = 0.5
+potato = 0.5
+coal = 1
+rawCopper = 1
+log = 1
+leather = 2
+wool = 1
+rawCod = 1
+rawSalmon = 1.2
+redstone = 1
+lapis = 2
+rawIron = 3
+rawGold = 8
+ironIngot = 4
+goldIngot = 10
+diamond = 40
+copperIngot = 1.5
+andesite = 0.2
+diorite = 0.2
+granite = 0.2
+tuff = 0.2
+rawBeef = 1
+rawPorkchop = 1
+rawChicken = 1
+rawMutton = 1
+beetroot = 0.5
+paper = 0.5
+book = 3
+glassBottle = 0.3
+inkSac = 1
+
+# =====================================================================
+# 13 Ore Mines
+# Wage ranges and yields are DERIVED from the anchors below and the measured
+# densities; see docs/mechanics/13-mines.md and docs/sim/densities.md.
+# =====================================================================
+[wages]
+# The wage floor, as a multiple of the wage that just lets a worker rent the
+# cheapest Grade 1 House at the affordability share. Same for every product
+# and Grade; a living wage, not a good one.
+# docs/mechanics/13-mines.md — "Wage range"
+floorShare = 1.0
+# A School has no product, so its ceiling is this multiple of the best
+# world-paid income the Tier unlocks at that Grade.
+ceilingFactor = 1.25
+# However poor the ground, a wage range is never narrower than this multiple of
+# its floor, or the owner has no slider to move.
+minSpread = 1.25
+
+[mines]
+unlockTier = "village"
+# Ore Mines one sponsor — the player who placed the [Mine] sign — may run at once.
+# docs/mechanics/13-mines.md — "2 mines per sponsor"
+perSponsor = 2
+# What a mine must return on its wage bill: the target every product is boosted
+# up to when the ground cannot support a living wage on its own.
+# docs/mechanics/13-mines.md — "The survey"
+returnTarget = 2.0
+# The dig rate the yield table is quoted at, in blocks of ROCK. The output boost
+# is NOT sized here: it is sized at the weakest mine that can be built, the
+# lowest grade-adjusted dig rate at the unlock Tier (docs/sim/findings.md F14).
+# docs/mechanics/15-mine-yields.md — the yield table; docs/sim/densities.md
+referenceDigRate = 1000
+# Levels above and below the depth line that make the field band.
+bandBelow = 8
+bandAbove = 8
+# Unswept columns the Inspector's survey samples uniformly at random to read
+# the two numbers: the product's share of the rock, and the field's rock.
+# docs/mechanics/13-mines.md — "The survey"
+surveyColumns = 64
+# Scales every delivery, of every product, on top of the derived per-product
+# boost. An admin knob; 1.0 leaves the derivation alone.
+outputMultiplier = 1.0
+products = ["coal", "copper", "iron", "gold", "redstone", "lapis", "stone", "deepslate", "andesite", "diorite", "granite", "tuff"]
+railBonusGrade = 1
+minTunnelBlocks = 60
+# attraction = wage * (1 + attractionPerGrade * Grade)
+attractionPerGrade = 0.1
+reevaluateDays = 7
+switchImprovement = 0.25
+moveCooldownDays = 14
+unpaidQuitDays = 3
+unpaidNoticeDays = 1
+
+[mines.perTown]
+# Ore Mines a town may run at once, by Tier. Mines unlock at Village.
+# docs/mechanics/13-mines.md — "1 at Village, 2 at Town, 3 at City"
+hamlet = 0
+village = 1
+town = 2
+city = 3
+
+[mines.digRate]
+# Blocks of ROCK swept per worker per day, by Tier, before the Grade factor.
+# Air, water, lava and cave space cost nothing to pass.
+# docs/mechanics/13-mines.md — "800 Village, 1,000 Town, 1,200 City"
+hamlet = 0
+village = 800
+town = 1000
+city = 1200
+
+[mines.digRateGrade]
+# A better-laid-out mine digs faster: digRate x (base + perGrade x Grade).
+# docs/mechanics/13-mines.md — "Dig rate"; docs/sim/findings.md F5, F6
+base = 0.8
+perGrade = 0.1
+
+[mines.capacity]
+# Workers a mine of each Grade employs.
+# docs/mechanics/13-mines.md — "Inspection and Grade"
+g1 = 1
+g2 = 2
+g3 = 3
+g4 = 4
+g5 = 5
+
+[mines.tunnelBlocks]
+# Lit tunnel blocks needed for each base Grade.
+# docs/mechanics/13-mines.md — the Grade table
+g1 = 60
+g2 = 120
+g3 = 200
+g4 = 320
+g5 = 500
+
+[mines.growth]
+# Phase 2 tunnel growth.
+# docs/mechanics/13-mines.md — "Growth"
+blocksPerWorkerPerDay = 8
+torchesPer = 6
+planksPer = 8
+branchLength = 16
+branchEvery = 3
+stairsEvery = 32
+houseClearance = 3
+
+[mines.density]
+# Share of the SOLID ROCK of a 17-level field that is this product, measured on
+# 6,420 real 1.21.8 chunks across two seeds. A sweep costs a worker nothing to
+# pass air, water, lava or cave space, so the dig rate is rock and the density
+# is the share of rock (13, "The field").
+# docs/sim/densities.md — "Best depth line on the rock basis"
+coal = 0.013323
+copper = 0.008485
+iron = 0.006086
+gold = 0.001867
+redstone = 0.004191
+lapis = 0.001539
+# Stone is pinned to the underground band around y 17 (see bestDepth), so its
+# share is measured there, not at the mountain peak.
+stone = 0.715468
+deepslate = 0.889377
+andesite = 0.077666
+diorite = 0.073512
+granite = 0.071520
+tuff = 0.079274
+
+[mines.bestDepth]
+# The depth line whose 17-level field is the richest ROCK for this product,
+# over the measured levels and over bands that are at least 5% rock, below
+# which a line is a statistical accident on a handful of mountain peaks.
+# Coal is a mountain product on this basis; the ores are not. Stone measures
+# richest in thin mountain rock at y 87 but is PINNED to 17 as a design choice:
+# a quarry is dug down into, and the 8% it gives up is not worth sending every
+# stone mine up a hillside (docs/sim/findings.md, F17).
+# docs/sim/densities.md — "Best depth line on the rock basis"
+coal = 93
+copper = 43
+iron = 14
+gold = -17
+redstone = -53
+lapis = 0
+stone = 17
+deepslate = -51
+andesite = 14
+diorite = 37
+granite = 21
+tuff = -32
+
+[mines.itemsPerBlock]
+# What one block of the product drops to a plain pickaxe. Copper, redstone and
+# lapis are multi-drops; everything else is one for one.
+# docs/sim/densities.md — "Table 3"
+coal = 1.0
+copper = 3.5
+iron = 1.0
+gold = 1.0
+redstone = 4.5
+lapis = 6.5
+stone = 1.0
+deepslate = 1.0
+andesite = 1.0
+diorite = 1.0
+granite = 1.0
+tuff = 1.0
+
+[mines.recovery]
+# Share of swept product blocks that comes up usable. Stone and deepslate are
+# most of the ground, so a tenth is plenty; the decorative stones are a few
+# percent of it and are kept whole, as ores are.
+# docs/mechanics/13-mines.md — "The field"
+coal = 1.0
+copper = 1.0
+iron = 1.0
+gold = 1.0
+redstone = 1.0
+lapis = 1.0
+stone = 0.1
+deepslate = 0.1
+andesite = 1.0
+diorite = 1.0
+granite = 1.0
+tuff = 1.0
+
+[mines.marks]
+# Marks per delivered ITEM, from the mark table in 06.
+# docs/mechanics/06-residents-and-jobs.md — "The mark table"
+coal = 1.0
+copper = 1.0
+iron = 3.0
+gold = 8.0
+redstone = 1.0
+lapis = 2.0
+stone = 0.1
+deepslate = 0.2
+andesite = 0.2
+diorite = 0.2
+granite = 0.2
+tuff = 0.2
+
+[mines.stoneProduct]
+# True for the stones, false for the ores. Stones are quarried, not mined.
+coal = false
+copper = false
+iron = false
+gold = false
+redstone = false
+lapis = false
+stone = true
+deepslate = true
+andesite = true
+diorite = true
+granite = true
+tuff = true
+
+# =====================================================================
+# 11 Interface
+# =====================================================================
+[titles]
+# The title with the town's name over its Tier, shown on entering a Claim, and
+# the quieter "Leaving <town>" on the action bar when leaving one. Off here means
+# no player sees either; players turn their own off with /town titles off.
+# docs/mechanics/11-interface.md - "Entering a Claim"; docs/03-prd.md US-10.5
+enabled = true
+
+# =====================================================================
+# The rating service (docs/06-rating-service.md)
+# =====================================================================
+[rating]
+# Empty means no service: the Reviewer and the Agent run with beauty and Appeal
+# held at a constant.
+url = ""
+key = ""
+# The Section grid: 64 by 64 columns aligned to the Town Hall.
+# docs/06-rating-service.md — "Export"
+sectionSize = 64
+# Skirt around a Section's export, one side, so edges render with context.
+# docs/06-rating-service.md — "Export"
+skirt = 4
+# Days ahead of a Visit or a booked Appraisal the mod submits, and how close a
+# scheduled day has to be for a poll to count as due.
+# docs/06-rating-service.md — "The mod submits a Review... several days before it"
+leadDays = 5
+# OpenRouter model ids (06, "Describing").
+describerModel = "anthropic/claude-haiku-4.5"
+# OpenRouter model id (06, "Judging").
+judgeModel = "anthropic/claude-sonnet-5"
+# The mod's HTTP timeout per poll, seconds.
+# docs/06-rating-service.md — "Contract"
+pollTimeoutSeconds = 20
+
+[audit]
+# A walkable Markdown record of the Inspector, the Agent and the Reviewer, per
+# town, under the world save.
+# docs/07-testing.md — "Audit trail"
+enabled = true
+# dawns.md rolls over into dawns-<first day>-<last day>.md past this size.
+# docs/07-testing.md — "Audit trail"
+maxFileBytes = 2000000
+
+[debug]
+# The three debug commands in docs/07-testing.md are operator-only and refuse to
+# run unless this is set. docs/03-prd.md US-11.
+enabled = false
+
+# =====================================================================
+# Simulator defaults (docs/07-testing.md). Not game rules.
+# =====================================================================
+[sim]
+# Dawn from which scenario (a)'s best-placed towns over-build to exercise
+# relocation (docs/sim/findings.md, F16).
+overbuildFromDawn = 200
+seed = 20260907
+dawns = 400
+# Share of a simulated mine's field that is solid rock. 1.0 is the deep default
+# below y 48; a scenario lowers it to model a shallow band that runs through sky
+# or sea (docs/mechanics/15-mine-yields.md, "Terrain").
+mineRockShare = 1.0

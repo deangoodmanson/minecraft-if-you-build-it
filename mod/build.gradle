@@ -1,0 +1,203 @@
+// The mod: the reader and the Minecraft-facing half (ADR-0005). It depends on
+// :rules; :rules never depends on it.
+plugins {
+	// Loom 1.17 splits its plugin ids: `-remap` is the classic mod build that
+	// remaps to intermediary for distribution. `net.fabricmc.fabric-loom`
+	// (no-remap) publishes Mojang-mapped jars and is not what a distributed
+	// Fabric mod wants.
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+}
+
+base {
+	archivesName = 'ifybi'
+}
+
+// Layer 2 of docs/07-testing.md: Fabric GameTests against a headless server.
+// They are a separate source set and a separate mod so that nothing under
+// src/gametest can reach the shipped jar, and so the production fabric.mod.json
+// never has to declare an entrypoint that is not in it.
+sourceSets {
+	gametest {
+		compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+		runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
+	}
+}
+
+repositories {
+	maven {
+		name = 'ParchmentMC'
+		url = 'https://maven.parchmentmc.org'
+	}
+}
+
+loom {
+	// ADR-0002: server-side only. This keeps every client-only Minecraft class
+	// off the compile classpath, so a client import fails at compile time
+	// rather than at a player's crash log.
+	serverOnlyMinecraftJar()
+
+	runs {
+		server {
+			server()
+			runDir 'run/server'
+			// Rules and reader logging is worth having in the dev server log.
+			property 'fabric.log.level', 'info'
+		}
+
+		// ./gradlew :mod:runGametest — boots a headless server, runs every
+		// @GameTest in src/gametest, writes a JUnit report, and exits non-zero
+		// on a failure.
+		gametest {
+			server()
+			source sourceSets.gametest
+			runDir 'build/gametest'
+			property 'fabric-api.gametest'
+			property 'fabric-api.gametest.report-file',
+					"${project.layout.buildDirectory.get().asFile}/gametest-report.xml"
+			property 'fabric.log.level', 'info'
+
+			// -PgametestFilter=world_game_test runs one class's tests only.
+			if (project.hasProperty('gametestFilter')) {
+				property 'fabric-api.gametest.filter', project.property('gametestFilter').toString()
+			}
+		}
+	}
+
+	mods {
+		'ifybi' {
+			sourceSet sourceSets.main
+		}
+		'ifybi-gametest' {
+			sourceSet sourceSets.gametest
+		}
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${minecraft_version}"
+
+	// Mojang's official mappings, with Parchment's parameter names and javadoc
+	// layered on top. See docs/adr/0007-toolchain.md.
+	mappings loom.layered {
+		officialMojangMappings()
+		parchment("org.parchmentmc.data:parchment-${minecraft_version}:${parchment_version}@zip")
+	}
+
+	modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+
+	// The rules, with no Minecraft on their classpath. Bundled into the mod jar
+	// so the shipped jar is self-contained.
+	implementation project(':rules')
+	include project(':rules')
+
+	// Layer 1 for the mod's own pure logic: the currency formatting the screens
+	// display prices with, and the role gates the Members screen applies
+	// (docs/07-testing.md). Nothing here boots a server; anything that needs one
+	// is a GameTest in src/gametest or a bot scenario in tools/bots.
+	testImplementation platform("org.junit:junit-bom:${rootProject.junit_version}")
+	testImplementation 'org.junit.jupiter:junit-jupiter'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+	useJUnitPlatform()
+	// The same shipped config the rules tests read, never a copy
+	// (docs/07-testing.md, "Test data lives with the docs").
+	systemProperty 'ifybi.config', rootProject.file('config/ifybi.toml').absolutePath
+	inputs.file(rootProject.file('config/ifybi.toml'))
+	testLogging {
+		events 'passed', 'skipped', 'failed'
+	}
+}
+
+processResources {
+	def properties = [
+		version: project.version,
+		minecraft_version: minecraft_version,
+		loader_version: loader_version
+	]
+
+	inputs.properties properties
+
+	filesMatching('fabric.mod.json') {
+		expand properties
+	}
+}
+
+java {
+	withSourcesJar()
+}
+
+// The GameTests are not run by `build` — they boot a server — but they must at
+// least still compile, or they rot silently between the runs of `runGametest`.
+tasks.named('check') {
+	dependsOn tasks.named('compileGametestJava')
+}
+
+jar {
+	def license = rootProject.file('LICENSE')
+
+	if (license.exists()) {
+		from(license) {
+			rename { "${it}_ifybi" }
+		}
+	}
+}
+
+// The dev server's config follows the shipped one. Every run copies
+// config/ifybi.toml into run/server/config with the debug commands switched
+// on, so a section added to the shipped file never leaves the dev server
+// three sections stale and throwing at every dawn (docs/m1b/integration-notes.md).
+// Only the dev copy is touched; the shipped default stays debug-off.
+//
+// The rating service's address is an environment variable, never a committed
+// value: `IFYBI_RATING_URL` (and the optional `IFYBI_RATING_KEY`) are
+// substituted into the dev copy's `[rating] url`/`key`, so a developer runs
+// `IFYBI_RATING_URL=http://127.0.0.1:8470 ./gradlew :mod:runServer` and the
+// shipped config still ships empty — a service address and a bearer token are
+// per-deployment secrets, not defaults (docs/06-rating-service.md,
+// "Deployment"; docs/07-testing.md).
+tasks.register('syncDevConfig') {
+	description = 'Copies config/ifybi.toml into the dev server with debug.enabled on ' +
+			'and [rating] url/key from IFYBI_RATING_URL/IFYBI_RATING_KEY.'
+	def src = rootProject.file('config/ifybi.toml')
+	def dst = file('run/server/config/ifybi.toml')
+	def ratingUrl = providers.environmentVariable('IFYBI_RATING_URL').orElse('').get()
+	def ratingKey = providers.environmentVariable('IFYBI_RATING_KEY').orElse('').get()
+	inputs.file(src)
+	inputs.property('ratingUrl', ratingUrl)
+	inputs.property('ratingKey', ratingKey)
+	outputs.file(dst)
+	doLast {
+		dst.parentFile.mkdirs()
+		def text = src.text.replaceFirst(/(?s)(\[debug\][^\[]*?)enabled = false/, '$1enabled = true')
+		if (text == src.text) {
+			throw new GradleException("config/ifybi.toml has no '[debug] enabled = false' to switch on")
+		}
+		// A TOML basic string takes no backslash or quote unescaped, and a URL
+		// or a bearer token holding either is a mistake, not something to
+		// silently mangle into the dev config.
+		def toml = { String name, String value ->
+			if (value.contains('"') || value.contains('\\')) {
+				throw new GradleException("$name must hold no quote or backslash: '$value'")
+			}
+			value
+		}
+		if (!ratingUrl.isEmpty()) {
+			text = text.replaceFirst(/(?s)(\[rating\][^\[]*?)url = ""/,
+					'$1url = "' + toml('IFYBI_RATING_URL', ratingUrl) + '"')
+		}
+		if (!ratingKey.isEmpty()) {
+			text = text.replaceFirst(/(?s)(\[rating\][^\[]*?)key = ""/,
+					'$1key = "' + toml('IFYBI_RATING_KEY', ratingKey) + '"')
+		}
+		dst.text = text
+		logger.lifecycle("dev server config synced from config/ifybi.toml, debug.enabled = true, " +
+				"rating.url = " + (ratingUrl.isEmpty() ? "(empty)" : ratingUrl))
+	}
+}
+
+tasks.named('runServer') {
+	dependsOn 'syncDevConfig'
+}

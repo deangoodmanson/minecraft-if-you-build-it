@@ -1,0 +1,9 @@
+{
+	"type": "minecraft:game_rules",
+	"bool_rules": [
+		{ "rule": "doDaylightCycle", "value": false },
+		{ "rule": "doMobSpawning", "value": false },
+		{ "rule": "doWeatherCycle", "value": false }
+	],
+	"int_rules": []
+}
