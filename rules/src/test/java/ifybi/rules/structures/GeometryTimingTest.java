@@ -12,6 +12,7 @@ import ifybi.rules.world.Sign;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -20,7 +21,13 @@ import org.junit.jupiter.api.Test;
  * about half a millisecond on the server thread (docs/m0/chunk-reads.md); this is
  * the worker's half of the budget, and the spike measured 0.86 ms for the Border
  * fill and 0.16 ms for a House fill on real terrain.
+ *
+ * <p>Tagged {@code timing}: a wall-clock budget is a fact about the machine as
+ * much as the code, and a shared CI runner under load has missed it by a few
+ * milliseconds (docs/07-testing.md, "Timing tests"). {@code ./gradlew
+ * :rules:timingTest} runs these; the ordinary {@code test} task skips them.
  */
+@Tag("timing")
 class GeometryTimingTest {
 
     private static final int SIDE = 144;

@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.Collections;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The road link search (docs/mechanics/03-structures.md, "Road link"). */
@@ -171,6 +172,7 @@ class RoadLinkRulesTest {
     }
 
     @Test
+    @Tag("timing")
     void aFourThousandBlockRoadSearchesInUnderFiftyMilliseconds() {
         Config cfg = this.cfg.with("roads.hubRadius", 0).with("roads.linkMaxLength", 5000);
         GridRouteReader reader = GridRouteReader.grid("#".repeat(4000));

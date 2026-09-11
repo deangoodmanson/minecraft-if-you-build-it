@@ -58,12 +58,34 @@ dependencies {
 }
 
 tasks.named('test') {
-	useJUnitPlatform()
+	// Wall-clock budgets are opt-in: a loaded CI runner has missed a 5 ms
+	// median by a few milliseconds with nothing wrong (docs/07-testing.md,
+	// "Timing tests"). `timingTest` below runs them.
+	useJUnitPlatform {
+		excludeTags 'timing'
+	}
 	// Tests read tuning values from the shipped config, never from a copy
 	// (docs/07-testing.md, "Test data lives with the docs").
 	systemProperty 'ifybi.config', rootProject.file('config/ifybi.toml').absolutePath
 	inputs.file(rootProject.file('config/ifybi.toml'))
 	testLogging {
 		events 'passed', 'skipped', 'failed'
+	}
+}
+
+// The timing budgets of docs/m1/geometry-notes.md, run by hand on a quiet
+// machine: `./gradlew :rules:timingTest`. Not part of `build`.
+tasks.register('timingTest', Test) {
+	group = 'verification'
+	description = 'Runs the wall-clock budget tests tagged "timing".'
+	testClassesDirs = sourceSets.test.output.classesDirs
+	classpath = sourceSets.test.runtimeClasspath
+	useJUnitPlatform {
+		includeTags 'timing'
+	}
+	systemProperty 'ifybi.config', rootProject.file('config/ifybi.toml').absolutePath
+	testLogging {
+		events 'passed', 'skipped', 'failed'
+		showStandardStreams = true
 	}
 }

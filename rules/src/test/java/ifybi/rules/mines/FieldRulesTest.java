@@ -21,6 +21,7 @@ import java.util.BitSet;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -281,6 +282,7 @@ class FieldRulesTest {
     }
 
     @Test
+    @Tag("timing")
     void aFieldOfAThousandColumnsSweepsInUnderTwentyMilliseconds() {
         int side = 32; // 1,024 columns
         List<List<String>> layers = new ArrayList<>();
