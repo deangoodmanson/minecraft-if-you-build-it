@@ -176,8 +176,12 @@ class GeometryPropertyTest {
         }
     }
 
+    /** What the fill never enters: a Border block, a fluid, or a column with no headroom. */
     private boolean barrier(GridSnapshot g, int x, int z) {
         int y = g.groundY(x, z);
-        return g.block(x, y, z).barrier() || g.block(x, y, z).fluid().present();
+        if (g.block(x, y, z).barrier() || g.block(x, y, z).fluid().present()) {
+            return true;
+        }
+        return g.block(x, y + 1, z).blocksWalk() || g.block(x, y + 2, z).blocksWalk();
     }
 }

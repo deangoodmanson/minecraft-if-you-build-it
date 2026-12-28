@@ -127,6 +127,50 @@ class YardTest {
         assertTrue(c.faults().contains("No yard outside the building"), c.faults().toString());
     }
 
+    // ---- a roof that overhangs the doors -----------------------------------
+
+    /** The farm with its roof carried {@code deep} blocks out over both doorsteps. */
+    private static GridSnapshot eaves(int deep) {
+        GridSnapshot g = Work.farm();
+        for (int x = 1; x <= 10; x++) {
+            for (int d = 1; d <= deep; d++) {
+                g = g.with(x, 67, 6 - d, '#');
+                if (10 + d <= 12) {
+                    g = g.with(x, 67, 10 + d, '#');
+                }
+            }
+        }
+        return g;
+    }
+
+    @Test
+    void aBackDoorUnderTheEavesIsStillTheYardDoor() {
+        // The doorstep is covered and the field past it is not: the barn's fill
+        // used to walk out of the door and report "Not enclosed" in the wheat.
+        for (int deep = 1; deep <= Doors.EAVE_REACH - 1; deep++) {
+            WorkplaceCheck c = check(eaves(deep));
+            assertEquals(List.of(), c.faults(), deep + " deep");
+            assertEquals(32, c.count(), deep + " deep");
+        }
+    }
+
+    @Test
+    void aBarnUnderEavesWithoutItsComposterSaysOnlyThat() {
+        WorkplaceCheck c = check(eaves(1).with(2, 65, 7, '.'));
+        assertEquals(List.of("No composter"), c.faults());
+    }
+
+    @Test
+    void aRoadThroughAYardBehindEavesStillFails() {
+        // The yard's level is its ground, not the roof over the doorstep.
+        GridSnapshot g = eaves(1);
+        for (int x = 2; x <= 9; x++) {
+            g = g.with(x, 64, 3, ':').with(x, 65, 3, '.');
+        }
+        assertTrue(check(g).faults().contains("Road through the yard at 2, 3"),
+                check(g).faults().toString());
+    }
+
     /** A barn, a one-wide fenced corridor out of its back door, and a field. */
     private static GridSnapshot corridorYard() {
         List<String> ground = List.of(

@@ -206,7 +206,9 @@ public final class WorkplaceRules {
         // not the fence around it, and not a roof two blocks up. The road palette
         // holds stone brick and cobblestone, which is what barns and walls are
         // built of (docs/m1b/geometry-notes.md, note 3).
-        int level = snap.surfaceY(start.x(), start.z());
+        // The ground and not the heightmap: an eave over the doorstep is a surface
+        // too, and the yard is under it.
+        int level = snap.groundY(start.x(), start.z());
         // A yard is thousands of columns and a handful of block ids; the palette
         // is globs, so it is matched once per id, as the road graph does it.
         java.util.Map<String, Boolean> memo = new java.util.HashMap<>();
@@ -402,13 +404,15 @@ public final class WorkplaceRules {
         List<Pos> counted = new ArrayList<>();
         if (spec.counted() == WorkplaceSpec.Counted.HYDRATED_FARMLAND) {
             for (Column c : cells) {
-                int surface = snap.surfaceY(c.x(), c.z());
+                int surface = snap.groundY(c.x(), c.z());
                 if (surface == Snapshot.NO_SURFACE) {
                     continue;
                 }
                 // A crop does not block motion, so the farmland under it is the
-                // surface; the window either side of it carries a reader whose
-                // heightmap says otherwise.
+                // ground; the window either side of it carries a reader whose
+                // heightmap says otherwise. The ground, not the heightmap: a
+                // roof over a field is a surface too, and the farmland is
+                // under it, not around it.
                 for (int y = surface - 2; y <= surface + 2; y++) {
                     Block b = snap.block(c.x(), y, c.z());
                     if (b.hydratedFarmland() && snap.block(c.x(), y + 1, c.z()).crop()) {

@@ -185,13 +185,19 @@ public final class BlockCatalog {
 
 		boolean sign = state.is(BlockTags.ALL_SIGNS);
 		boolean ladder = block instanceof LadderBlock || state.is(BlockTags.CLIMBABLE);
+		// Vanilla marks banners and pressure plates forceSolidOn for their old
+		// material's sake, so blocksMotion says solid; a player walks straight
+		// through a banner and over a plate, and so must the walker — a flag
+		// on a gatepost is not a wall, and a plate under a doorway is not a step.
+		boolean walkedThrough = state.is(BlockTags.BANNERS) || state.is(BlockTags.PRESSURE_PLATES);
 
-		// Three families where vanilla's blocksMotion is not what the checklists
-		// mean, and where the contract's own factories say otherwise. A sign and
-		// a ladder are things a walker passes through — a sign hung over a
-		// doorstep must not make the doorstep unwalkable — and a door is
-		// passable exactly when it is open, whatever its collision box says.
-		if (sign || ladder) {
+		// Four families where vanilla's blocksMotion is not what the checklists
+		// mean, and where the contract's own factories say otherwise. A sign, a
+		// ladder, a banner and a plate are things a walker passes through — a
+		// sign hung over a doorstep must not make the doorstep unwalkable — and
+		// a door is passable exactly when it is open, whatever its collision
+		// box says.
+		if (sign || ladder || walkedThrough) {
 			solid = false;
 		} else if (doorLike) {
 			solid = false;

@@ -8,7 +8,12 @@ A town begins with a **Border**, not a Charter. The player seals an area
 with walls, fences, hedges, water, or terrain, and only then places the
 **Charter**. Right-clicking the Charter item in hand runs a **survey**: it
 reports whether the area around the player is sealed and, if not, where the
-first leak is, in the same words the Inspector uses: "Open at 120, -35".
+first leak is, in the same words the Inspector uses: "Open at 120, -35", or
+"Open at 120, -35: the gate stands open" when the gap is a gate or door
+someone left open. A closed gate or door seals against the outside and opens
+to the town's own walker, so a gate is how a player gets in and out of a
+sealed town; a ladder over the wall does too, since a walking creature never
+climbs.
 Placing the Charter on a block turns that block into the **Town Hall** and
 makes the sealed area the Hamlet **Claim**. Placing it inside an unsealed
 area, inside another Town's Claim, or inside another mod's claim is refused
@@ -39,31 +44,84 @@ another mod's claim ([ADR-0006](../adr/0006-protect-what-we-create.md)).
 The Claim is every surface column the Border seals off from the outside
 world, extended to full world height. It is found, not declared.
 
-**Barrier columns.** A column is a barrier if a walking creature coming
-from outside cannot cross it at the surface: a fence, wall, gate, door,
-trapdoor, glass pane, or iron bars; a **rise** of two or more blocks, which
-a walker cannot climb; or water or lava. A **drop** is never a barrier,
-because anything can walk down a cliff, so the fill flows downhill freely and
-stops only where the ground climbs. Gates and doors count when closed. The
-surface is the heightmap that ignores leaves, so trees are not walls.
-Terrain counts: a town on a plateau, a river bend, or against a cliff gets
-those edges for free, while a town in a valley must wall the slopes above it.
-Ordinary hills with one-block steps are open ground. A bridge or an
-elevated walkway that crosses the Border is not a leak: the surface under it
-is what is checked, so a wall can carry a walkway over the moat and a town can
-reach across a river without opening itself.
+**Barrier columns.** The Border walks like a player, in three dimensions.
+Every column is read for the **levels** a player could stand at — a solid
+block with two clear blocks above it — however many the column holds: the
+ground, a cave floor under it, the deck of a bridge over it, the floor of a
+tunnel through a wall. From each level the walker may step to any of the
+eight neighbouring columns at a level at most one block higher (a jump) or
+one block lower (a step). A two-block climb cannot be jumped; a two-block
+drop is a fall, not a walk — both end the area. A level is impassable when
+the blocks a walker's body would fill hold a fence, wall, trapdoor, glass
+pane, or iron bars, or lava, or water two or more blocks deep;
+a stream one block deep is waded, the walker standing on its bed a block
+lower with its head above the water. A diagonal step is a squeeze between the
+two columns it cuts across: two full blocks meeting at a corner leave no room,
+so that diagonal is blocked, while two fence posts do leave room, so a missing
+corner post is a gap. Gates and doors are passages for everyone, open or
+closed — a flag beside one closes it; see "Flags" below. Trees are not walls,
+because a trunk is one column wide. Terrain counts: a two-deep pit, a plateau
+rim, or a tall stone wall you would have to fall off of seals without a
+fence; ordinary hills with one-block steps are open ground. A walkway over
+the Border is a way in, because a player walks across it, and so is a tunnel
+under it or a cave that comes up inside the town; a walkway too high to step
+onto from either side is not.
 
 **Sealing.** The mod flood-fills from the edge of the Tier's **search box**,
 a square around the Town Hall ([09](09-charter-tiers.md)), across every
-column that is not a barrier. Whatever the fill cannot reach is inside, and
-the Claim is the inside region that contains the Town Hall **plus the
-barrier columns that ring it**, so the wall itself is in the Claim and
-protected; other sealed pockets in the box are nobody's. Two towns sharing a
+column a walker could cross. The town is sealed when that fill never reaches
+the Town Hall. The edge of the box is the outside world: the walker starts
+there, at every level, and wherever the snapshot knows nothing, since a
+chunk never generated is the outside too. The box is the reader's working
+area, not a limit on the town: a Hamlet's is 80 wide to start, and a town
+that reads open is surveyed again over a box twice the side, up to
+`claims.searchBoxGrowth` times the Tier's and never past `claims.searchBoxMax`,
+so a town may spread any way it likes up to its area cap rather than sitting
+centred on its Charter. An
+enclosure the small box cuts through reads sealed on the big one; a real gap
+reads open on both. Each town remembers the box it needs, and its dawns read
+over that. `/town scan` shows the edge in blue glass when a town reads open,
+and the survey says where the walker came in over it.
+
+**Flags.** A gate or a door, open or closed, is a passage for anyone; what
+closes one is a **flag**, a banner carrying the town's own emblem — the one
+on its Charter, or a copy from `/town banner`. A **flag line** runs through
+the flag from one thing a walker cannot cross to another — a wall, a fence,
+a cliff, water two deep — east to west or north to south, each end within
+9 columns of the flag, and every column between the two ends is Border,
+exactly as if a fence ran there. A line needs both its ends: a flag on a
+gatepost runs along the wall through the gate to the next post, and not
+down the road into town, because the road has no end within reach; a flag
+standing in a road gap runs across the gap. Plant the flag on the gatepost
+or the wall top (its line runs at the ground beside it, up to four blocks
+below) or in the gap itself, not on a wall's face beside it. Both walkers,
+the town's own and the search box's, stop at a flag line, the same as at any
+other Border. `/town scan` paints a flag line white.
+
+**The Claim** is then what a walker reaches *from the Town Hall*, through
+gates and doors, which are passages, up to its flags: the ground a player can walk to,
+caves and cellars included where a player can walk down into them, roofs
+and slopes included where a player can climb them a block at a time,
+plus the fences, walls, water and trees that stop them, plus the town's
+buildings — from a wall the walker touched, the Claim follows the wall along
+its top, at that height or one block higher and never lower, so the far wall
+of a house on the fence line is in; a hillside beyond a two-block ledge gives
+a strip a block or two wide and then climbs out of reach — plus whatever
+those enclose: the far side of a pond, the room behind a door under a
+lintel. It is **not** everything the outside cannot reach: a cliff-bound
+shelf or a hill beyond the town's edge is nobody's however unreachable, and
+a compound across a stream is not the town's until something walkable
+crosses the stream. A fence beside the town's ground or its buildings is the
+town's Border whichever side it was touched from. Two towns sharing a
 wall both enclose it, and the earlier town keeps those columns. The leak the
 survey names is found from the way a walker got in: along the route from the
 edge to the Town Hall, the column pinched by the most Border columns, nearest
-the Hall on a tie. A route that touches no Border at all names the Hall's own
-column, because the town has no Border. Courtyards and ponds are inside because
+the box edge on a tie. A route that touches no Border at all has no gap to
+name; the survey then names the side instead: "Open from the north-east:
+nothing stops a walker between 80, -70 and the Town Hall". `/town scan`
+shows the same answer in the world for thirty seconds, to the caller only:
+the walked ground and the fences in gold, on the very surface the rule
+walked, or the walker's whole route in orange with the gap in red. Courtyards and ponds are inside because
 they are sealed too. The Claim's
 area may not exceed the Tier's cap; a border that encloses more is reported
 as "Too large: 24,000 columns, Hamlet allows 6,400" and the Charter is
@@ -214,3 +272,35 @@ the in-world version for players who do not want to type commands.
 - 2026-09-07: Container signs may stand beside the container, since a chest cannot carry one.
 - 2026-09-08: A Work sign can be refused by Tier.
 - 2026-09-10: What block a standing or wall sign marks. (docs/m3/integration-notes.md, "Doc corrections" 3)
+- 2026-09-14: The Border walks like a player: one block up or down, eight
+  ways, two blocks of headroom, no squeezing between two full blocks; the
+  survey names the side when there is no Border to name a gap in; `/town
+  scan`. From Rob's live towns (docs/m4/border-notes.md).
+- 2026-09-14: The Claim is what a walker reaches from the Town Hall through
+  its own doors, plus its walls, its buildings and what they enclose — not
+  everything the outside cannot reach. From Rob's live towns,
+  where the old reading claimed a cliff-bound shelf five times the town
+  (docs/m4/border-notes.md).
+- 2026-09-14: Water one block deep is waded; only deeper water is a Border.
+- 2026-09-14: The Border walks in three dimensions: a column holds every
+  level a player could stand at, so caves, tunnels and bridge decks are seen.
+  A walkway over the Border is a way in, reversing the M0 rule. From Rob's
+  Minas Caladren, whose cave mouth ten blocks from the Charter the surface
+  model could not see (docs/m4/border-notes.md).
+- 2026-09-14: The search box grows when a town reads open, up to
+  `claims.searchBoxGrowth` times the Tier's side, and the unknown seeds the
+  outside. Rob's annex ran three blocks past a Hamlet's box and read open with
+  every wall standing. Growth raised to 4 the same day, capped by
+  `claims.searchBoxMax`: his yard's staircase ran sixteen blocks past 160.
+- 2026-09-15: Minas Caladren read 16,134 columns: its walker left by the
+  town's own north door, climbed a pitched roof from outside the walls and
+  took the cliff-bound mountain behind it. A roof rule was tried and reverted;
+  the walk is what a player can walk, and the cap is the brake
+  (docs/m4/border-notes.md, sixth pass).
+- 2026-09-15: Gates and doors no longer seal on their own; they are a passage
+  for anyone. Flags — a banner carrying the town's emblem — close a gateway or
+  a road gap instead: `/town banner` gives a copy of the town's own, and
+  `/town scan` paints a flag line white. From the same walker that climbed a
+  roof: the outside flood and the town's own walker differed in nothing but
+  their start, and a door was the last place they still disagreed
+  (docs/m4/border-notes.md, seventh pass).

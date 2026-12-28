@@ -99,7 +99,9 @@ public class AuditGameTest {
 					Scenes.dawn(helper, day);
 					helper.assertTrue(day[0] >= 2, Component.literal("waiting for a second dawn"));
 				})
-				.thenExecute(() -> {
+				// The dawn lands on the server thread a tick or so after it is
+				// asked for, and its audit line with it: wait for the line.
+				.thenWaitUntil(() -> {
 					TownState state = Scenes.town(helper);
 					String expected = String.format(Locale.ROOT, "Score %.0f",
 							state.town.score().total());
@@ -283,7 +285,16 @@ public class AuditGameTest {
 		return text.substring(0, Math.min(8, text.length()));
 	}
 
+	/**
+	 * The file as it stands, or an empty string while it does not exist yet: a
+	 * wait loop that reads the trail before the first dawn has written it must
+	 * see "not there yet" as an assertion to retry, never as an exception, which
+	 * would take the whole GameTest server down with it.
+	 */
 	private static String read(Path file) {
+		if (!Files.exists(file)) {
+			return "";
+		}
 		try {
 			return Files.readString(file, StandardCharsets.UTF_8);
 		} catch (IOException e) {

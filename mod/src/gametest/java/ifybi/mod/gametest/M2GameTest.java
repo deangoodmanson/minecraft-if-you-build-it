@@ -445,7 +445,8 @@ public class M2GameTest {
 						+ hallAbs.getZ()),
 				"roads.hubRadius", 20,
 				"tiers.village.searchBox", Scenes.SEARCH_BOX,
-				"tiers.hamlet.searchBox", Scenes.SEARCH_BOX);
+				"tiers.hamlet.searchBox", Scenes.SEARCH_BOX,
+				"claims.searchBoxGrowth", 1);
 		ServerPlayer player = Scenes.setUp(helper, config);
 		long[] day = {0};
 		int[] areaBefore = {0};

@@ -302,11 +302,18 @@ class WorkplaceRulesTest {
     }
 
     /** A roof over the yard rows {@code fromZ} to {@code toZ}: a covered pen. */
+    /**
+     * A roof two blocks above the ground (surface 64, air at 65 and 66, roof at
+     * 67): low enough to keep the sun out, high enough that a walker or a sheep
+     * still fits under it. One block lower would be a crawl space no player
+     * can stand in, which the Border fill treats as a wall (02, "Barrier
+     * columns": two blocks of headroom).
+     */
     static GridSnapshot roofed(GridSnapshot g, int fromZ, int toZ) {
         GridSnapshot out = g;
         for (int z = fromZ; z <= toZ; z++) {
             for (int x = 2; x <= 9; x++) {
-                out = out.with(x, 66, z, '#');
+                out = out.with(x, 67, z, '#');
             }
         }
         return out;

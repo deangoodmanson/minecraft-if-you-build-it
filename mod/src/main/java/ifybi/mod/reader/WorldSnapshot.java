@@ -1,5 +1,6 @@
 package ifybi.mod.reader;
 
+import ifybi.rules.world.Banner;
 import ifybi.rules.world.Block;
 import ifybi.rules.world.Box;
 import ifybi.rules.world.EntitySpot;
@@ -29,13 +30,14 @@ public final class WorldSnapshot implements Snapshot {
 	private final ChunkCopy[] chunks;
 	private final BlockCatalog catalog;
 	private final List<Sign> signs;
+	private final List<Banner> banners;
 	private final List<EntitySpot> entities;
 	private final long changeHash;
 	private final int missingChunks;
 
 	WorldSnapshot(Box bounds, int chunkMinX, int chunkMinZ, int chunkCountX, int chunkCountZ,
-			ChunkCopy[] chunks, BlockCatalog catalog, List<Sign> signs, List<EntitySpot> entities,
-			long changeHash, int missingChunks) {
+			ChunkCopy[] chunks, BlockCatalog catalog, List<Sign> signs, List<Banner> banners,
+			List<EntitySpot> entities, long changeHash, int missingChunks) {
 		this.entities = List.copyOf(entities);
 		this.bounds = bounds;
 		this.chunkMinX = chunkMinX;
@@ -45,6 +47,7 @@ public final class WorldSnapshot implements Snapshot {
 		this.chunks = chunks;
 		this.catalog = catalog;
 		this.signs = List.copyOf(signs);
+		this.banners = List.copyOf(banners);
 		this.changeHash = changeHash;
 		this.missingChunks = missingChunks;
 	}
@@ -128,6 +131,11 @@ public final class WorldSnapshot implements Snapshot {
 	@Override
 	public List<Sign> signs() {
 		return signs;
+	}
+
+	@Override
+	public List<Banner> banners() {
+		return banners;
 	}
 
 	@Override

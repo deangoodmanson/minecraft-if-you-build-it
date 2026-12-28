@@ -67,6 +67,12 @@ public final class TownState {
 	/** The Town day the seven-day dissolution grace ends, or null. */
 	public Integer dissolveOn;
 	/**
+	 * The side of the search box this town's Border needs, or 0 for its Tier's
+	 * own. Doubles when the town's walker reaches the box's edge, up to
+	 * {@code claims.searchBoxGrowth} times the Tier's side (02, "Sealing").
+	 */
+	public int searchBox;
+	/**
 	 * Set by {@code ifybi.mod.world.Promotion#request} (the owner's
 	 * {@code /town promote}) and cleared once the promotion Visit it asked for
 	 * has run, pass or fail (docs/mechanics/09-charter-tiers.md, "The
@@ -235,7 +241,7 @@ public final class TownState {
 	 * for the same reason).
 	 */
 	private record Flags(Optional<Integer> dissolveOn, boolean promotionRequested,
-			Optional<RatingJob> ratingJob) {
+			Optional<RatingJob> ratingJob, int searchBox) {
 	}
 
 	private static final Codec<RatingJob> RATING_JOB = RecordCodecBuilder.create(i -> i.group(
@@ -262,7 +268,8 @@ public final class TownState {
 			Codec.INT.optionalFieldOf("dissolveOn").forGetter(Flags::dissolveOn),
 			Codec.BOOL.optionalFieldOf("promotionRequested", false)
 					.forGetter(Flags::promotionRequested),
-			RATING_JOB.optionalFieldOf("ratingJob").forGetter(Flags::ratingJob))
+			RATING_JOB.optionalFieldOf("ratingJob").forGetter(Flags::ratingJob),
+			Codec.INT.optionalFieldOf("searchBox", 0).forGetter(Flags::searchBox))
 			.apply(i, Flags::new));
 
 	public static final Codec<TownState> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -285,7 +292,7 @@ public final class TownState {
 					.forGetter(t -> t.puppets),
 			FLAGS.fieldOf("flags").forGetter(t ->
 					new Flags(Optional.ofNullable(t.dissolveOn), t.promotionRequested,
-							Optional.ofNullable(t.ratingJob))),
+							Optional.ofNullable(t.ratingJob), t.searchBox)),
 			Codec.LONG.fieldOf("lastWorldDay").forGetter(t -> t.lastWorldDay),
 			Incident.CODEC.listOf().optionalFieldOf("incidents", List.of())
 					.forGetter(t -> List.copyOf(t.incidents)),
@@ -324,6 +331,7 @@ public final class TownState {
 				state.dissolveOn = flags.dissolveOn().orElse(null);
 				state.promotionRequested = flags.promotionRequested();
 				state.ratingJob = flags.ratingJob().orElse(null);
+				state.searchBox = flags.searchBox();
 				state.lastWorldDay = lastWorldDay;
 				state.incidents.addAll(incidents);
 				state.safetyPenalty = safetyPenalty;

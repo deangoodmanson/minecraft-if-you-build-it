@@ -16,8 +16,10 @@ Lease. What makes apartments work is being precise about which doors are
 walls.
 
 **Doors.** A door or trapdoor is an **entry door** if a `[House]` sign is
-adjacent to it. A door is an **outdoor door** if either side of it is a
-sky-visible column. Entry doors and outdoor doors are boundary for every
+adjacent to it. A door is an **outdoor door** if there is a sky-visible
+column straight out of either side of it, within 3 blocks and with nothing in
+the way, so a door under an eave or a porch up to 2 blocks deep is still an
+outdoor door. Entry doors and outdoor doors are boundary for every
 fill. Every other door is interior and the fill passes through it. A House
 may have several entry doors; each needs its own sign, and signs on the same
 enclosure belong to the same Plot.
@@ -320,3 +322,4 @@ than one.
 - 2026-09-08: Workplace rules restated from M1b: anchor wording, bounded sides, Plot doors as boundary, the yard's walk and wall and road tests, radius reach, Grade 2 and 4, under-cover lighting, paintings as one kind, roads read at the ground.
 - 2026-09-09: Unloaded chunks read from disk; a solid block on the road breaks it.
 - 2026-09-10: Floor counted after furniture; the road a door reaches is one the road graph holds. (docs/m3/ui-notes.md 3, docs/m3/integration-notes.md)
+- 2026-12-28: A door under an eave or a porch up to 2 blocks deep is an outdoor door.

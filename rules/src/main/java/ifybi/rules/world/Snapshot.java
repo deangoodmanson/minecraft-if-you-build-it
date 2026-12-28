@@ -83,6 +83,15 @@ public interface Snapshot {
     List<Sign> signs();
 
     /**
+     * Every banner inside the bounds, in a stable order, with its emblem: a
+     * town's flags among them mark its Border (02, "Flags"). The empty default
+     * is correct only for a snapshot with no banner data.
+     */
+    default List<Banner> banners() {
+        return List.of();
+    }
+
+    /**
      * Every entity inside the bounds that a check reads, in a stable order. The
      * empty default is correct only for a Snapshot with no entity data; a reader
      * overrides it (see the contract above).
@@ -146,6 +155,11 @@ public interface Snapshot {
             return NO_SURFACE;
         }
         int floor = bounds().minY();
+        // The heightmap counts a banner or a pressure plate as a block; the
+        // ground is what they stand on, a flag on a gatepost being the post.
+        while (y > floor && !supports(block(x, y, z))) {
+            y--;
+        }
         while (y > floor) {
             if (supports(block(x, y - 1, z))) {
                 return y;

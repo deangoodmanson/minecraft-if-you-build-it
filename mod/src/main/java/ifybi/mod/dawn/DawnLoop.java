@@ -214,8 +214,11 @@ public final class DawnLoop {
 		// levels below the surface and are read through this same snapshot
 		// (SnapshotReader.copy's own note; docs/mechanics/13-mines.md).
 		int floorY = state.town.minePlots().isEmpty() ? Integer.MAX_VALUE : level.getMinY();
+		// The town's own box, which may have grown past the Tier's side when its
+		// walker reached the edge (02, "Sealing"; Founding.grownBox).
+		int side = Math.max(state.searchBox, tier.searchBox(cfg));
 		SnapshotReader.Copy copy = SnapshotReader.copy(level, state.hall.getX(),
-				state.hall.getZ(), tier.searchBox(cfg), floorY);
+				state.hall.getZ(), side, floorY);
 
 		Map<UUID, Pos> doors = new LinkedHashMap<>();
 		Set<UUID> requested = new LinkedHashSet<>();
@@ -309,8 +312,8 @@ public final class DawnLoop {
 			ifybi.rules.world.FieldReader fieldReader =
 					new ifybi.mod.reader.WorldFieldReader(level, snapshot);
 			TownDawn.Result result = TownDawn.run(new TownDawn.Request(state.town, snapshot, box,
-					hall, doors, requested, killed, room, granary, hostiles, incidents, elsewhere,
-					headroom, lastHash, today, cfg, WorldClock.dice(level, state.id, today),
+					hall, state.emblem, doors, requested, killed, room, granary, hostiles, incidents,
+					elsewhere, headroom, lastHash, today, cfg, WorldClock.dice(level, state.id, today),
 					routeReader, hubs, connectedTowns, promotionRequested, fieldReader,
 					ratingResult, appraisals, ratingJobPending, ratingResubmitNeeded,
 					appraisalJobPending, houseBoxes, appraisalJobIds, ratingJobId));
@@ -504,6 +507,18 @@ public final class DawnLoop {
 				result.border().surveyText().isEmpty()
 						? "sealed, " + result.border().area() + " columns"
 						: result.border().surveyText());
+		// An open Border may have outgrown its box rather than sprung a leak:
+		// grow the box for the next dawn, which re-surveys over the bigger
+		// copy well inside the breach grace (02, "Sealing").
+		Config cfg = ModConfig.get();
+		int side = Math.max(state.searchBox, state.town.tier().searchBox(cfg));
+		int grown = ifybi.rules.claim.BorderRules.grownBox(cfg, state.town.tier(), side,
+				result.border());
+		if (grown > side) {
+			state.searchBox = grown;
+			LOG.info("{}: the town reaches the edge of its {} search box; {} from the next dawn",
+					state.town.name(), side, grown);
+		}
 		LOG.info("{}: dawn of day {} — {} column(s), {} resident(s), ledger {} marks, "
 						+ "Treasury {} item(s)",
 				state.town.name(), state.town.lastDawn(), state.town.claim().area(),

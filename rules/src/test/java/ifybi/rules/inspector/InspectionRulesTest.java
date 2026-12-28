@@ -191,21 +191,23 @@ class InspectionRulesTest {
 
     @Test
     void aSealedBorderBecomesAClaim() {
+        // Not about a gate, just a sealed 35-column square: a plain wall
+        // where a closed gate no longer seals on its own (02, "Flags").
         GridSnapshot g = GridSnapshot.grid(
                 ".........",
                 ".FFFFFFF.",
                 ".F.....F.",
                 ".F.....F.",
                 ".F.....F.",
-                ".FFFGFFF.",
+                ".FFFFFFF.",
                 ".........");
         BorderCheck b = BorderRules.check(cfg, g, new Column(4, 3), Tier.HAMLET);
         Claim claim = InspectionRules.claim(b, 5);
         assertTrue(claim.sealed());
-        assertEquals(31, claim.area());
+        assertEquals(35, claim.area());
         assertTrue(claim.measured());
         assertTrue(claim.contains(4, 3));
-        assertEquals("Sealed: 31 columns", InspectionRules.survey(b));
+        assertEquals("Sealed: 35 columns", InspectionRules.survey(b));
     }
 
     @Test

@@ -1,5 +1,7 @@
 package ifybi.mod.reader;
 
+import ifybi.mod.world.Emblem;
+import ifybi.rules.world.Banner;
 import ifybi.rules.world.Box;
 import ifybi.rules.world.EntitySpot;
 import ifybi.rules.world.Pos;
@@ -18,6 +20,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.block.entity.BannerBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -113,6 +116,7 @@ public final class SnapshotReader {
 			ChunkCopy[] chunks,
 			BlockCatalog catalog,
 			List<Sign> signs,
+			List<Banner> banners,
 			List<EntitySpot> entities,
 			long changeHash,
 			int missingChunks,
@@ -126,7 +130,7 @@ public final class SnapshotReader {
 		 */
 		public WorldSnapshot decode() {
 			return new WorldSnapshot(bounds, chunkMinX, chunkMinZ, chunkCountX, chunkCountZ,
-					chunks, catalog, signs, entities, changeHash, missingChunks);
+					chunks, catalog, signs, banners, entities, changeHash, missingChunks);
 		}
 
 		/**
@@ -185,7 +189,7 @@ public final class SnapshotReader {
 							+ "{} never generated", chunkMinX, chunkMinZ, missingChunks, diskFilled,
 					missingChunks - diskFilled);
 			return new WorldSnapshot(bounds, chunkMinX, chunkMinZ, chunkCountX, chunkCountZ,
-					filled, catalog, signs, entities, hash, missingChunks - diskFilled);
+					filled, catalog, signs, banners, entities, hash, missingChunks - diskFilled);
 		}
 
 		/**
@@ -302,7 +306,8 @@ public final class SnapshotReader {
 			// Nothing readable in the box at all.
 			Box empty = new Box(minX, levelMinY, minZ, maxX, levelMinY, maxZ);
 			return new Copy(empty, chunkMinX, chunkMinZ, countX, countZ,
-					new ChunkCopy[countX * countZ], catalog, List.of(), List.of(), 0, missing, 0);
+					new ChunkCopy[countX * countZ], catalog, List.of(), List.of(), List.of(), 0,
+					missing, 0);
 		}
 
 		int bandMinY = Math.max(level.getMinY(), lowest - BAND);
@@ -316,6 +321,7 @@ public final class SnapshotReader {
 		FriendlyByteBuf buf = Packing.scratch();
 		ChunkCopy[] copies = new ChunkCopy[countX * countZ];
 		List<Sign> signs = new ArrayList<>();
+		List<Banner> banners = new ArrayList<>();
 		long hash = 0xcbf29ce484222325L;
 		int bytes = 0;
 
@@ -348,12 +354,14 @@ public final class SnapshotReader {
 						surfaces[i]);
 				bytes += 256 * 4;
 				collectSigns(level, chunk, minX, minZ, maxX, maxZ, bandMinY, bandMaxY, signs);
+				collectBanners(chunk, minX, minZ, maxX, maxZ, bandMinY, bandMaxY, banners);
 			}
 		}
 
 		Box bounds = new Box(minX, bandMinY, minZ, maxX, bandMaxY, maxZ);
 		return new Copy(bounds, chunkMinX, chunkMinZ, countX, countZ, copies, catalog,
-				List.copyOf(signs), entities(level, bounds), hash, missing, bytes);
+				List.copyOf(signs), List.copyOf(banners), entities(level, bounds), hash, missing,
+				bytes);
 	}
 
 	/**
@@ -441,6 +449,28 @@ public final class SnapshotReader {
 				continue;
 			}
 			out.add(read(level, sign, pos));
+		}
+	}
+
+	/**
+	 * Every banner in the box, standing or hanging, with its emblem key ({@link
+	 * Emblem#key(BannerBlockEntity)}): a town's flags are the banners among
+	 * these whose emblem is the town's own (docs/mechanics/02, "Flags").
+	 * Banners are block entities, like signs, so they are copied whole rather
+	 * than decoded from the packed sections.
+	 */
+	private static void collectBanners(LevelChunk chunk, int minX, int minZ, int maxX, int maxZ,
+			int minY, int maxY, List<Banner> out) {
+		for (BlockEntity be : chunk.getBlockEntities().values()) {
+			if (!(be instanceof BannerBlockEntity banner)) {
+				continue;
+			}
+			BlockPos pos = be.getBlockPos();
+			if (pos.getX() < minX || pos.getX() > maxX || pos.getZ() < minZ || pos.getZ() > maxZ
+					|| pos.getY() < minY || pos.getY() > maxY) {
+				continue;
+			}
+			out.add(new Banner(pos(pos), Emblem.key(banner)));
 		}
 	}
 

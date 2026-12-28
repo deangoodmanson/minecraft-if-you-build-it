@@ -91,8 +91,10 @@ public final class CharterRecipe extends CustomRecipe {
 				name = content == null ? null : content.title().get(false);
 			} else if (stack.is(ItemTags.BANNERS)) {
 				banners++;
-				ResourceLocation key = BuiltInRegistries.ITEM.getKey(stack.getItem());
-				emblem = key == null ? null : key.toString();
+				// The full emblem key, patterns and all (02, "Flags"): a banner a
+				// loom already decorated becomes a Charter whose flags must match
+				// on every layer, not just its base colour.
+				emblem = Emblem.key(stack);
 			} else {
 				return null;
 			}

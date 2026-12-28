@@ -51,13 +51,21 @@ public class WorldGameTest {
 	private static final BlockPos BARREL = new BlockPos(16, 1, 16);
 	private static final BlockPos TREASURY_SIGN = new BlockPos(16, 2, 16);
 	private static final BlockPos FENCE_GAP = new BlockPos(8, 1, 4);
+	/**
+	 * The template's gate (x = 12, z = 4) is a passage for everyone now; the
+	 * town's flag stands on its east fence post so every test founded here
+	 * still seals (see {@link Scenes#GATE_FLAG}).
+	 */
+	private static final BlockPos GATE_FLAG = new BlockPos(13, 2, 4);
+	/** The emblem key {@link #GATE_FLAG}'s banner carries; matches every test's Charter. */
+	private static final String PLAIN_EMBLEM = "minecraft:white_banner";
 
 	/**
 	 * The fence encloses 15 by 15 columns, and the Claim is "the sealed region
-	 * holding the Town Hall plus the Border it is sealed by", so the 60 fence
-	 * columns beside the interior count and the four corners do not.
+	 * holding the Town Hall plus the Border it is sealed by", so all 64 fence
+	 * columns — including the four corner posts — count.
 	 */
-	private static final int SEALED_COLUMNS = 225 + 60;
+	private static final int SEALED_COLUMNS = 225 + 64;
 	private static final int SEARCH_BOX = 21;
 
 	// ------------------------------------------------------------ founding
@@ -109,10 +117,15 @@ public class WorldGameTest {
 		AtomicReference<String> refusal = new AtomicReference<>();
 
 		helper.startSequence()
-				.thenExecute(() -> Founding.survey(helper.getLevel(), hall, Tier.HAMLET, s -> {
-					survey.set(s);
-					refusal.set(Founding.refusal(helper.getLevel(), player.getUUID(), hall, s));
-				}))
+				// The plain-banner emblem, matching the Charter in hand and the
+				// flag already standing at GATE_FLAG: without it the gate reads
+				// open too, and the reported leak is no longer the deliberate gap.
+				.thenExecute(() -> Founding.survey(helper.getLevel(), hall, Tier.HAMLET,
+						PLAIN_EMBLEM, s -> {
+							survey.set(s);
+							refusal.set(
+									Founding.refusal(helper.getLevel(), player.getUUID(), hall, s));
+						}))
 				.thenWaitUntil(() -> helper.assertTrue(survey.get() != null,
 						Component.literal("the survey never came back")))
 				.thenExecute(() -> {
@@ -128,6 +141,56 @@ public class WorldGameTest {
 							+ s.leak() + ", but the gap is at " + gap.getX() + ", " + gap.getZ()));
 					helper.assertTrue(Towns.hallAt(helper.getLevel(), hall) == null,
 							Component.literal("a Town was founded inside an open Border"));
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * A flag closes a gap only when it carries the town's own emblem (02,
+	 * "Flags"): a plain white banner planted beside a 3-wide gap in the fence
+	 * seals it, exactly as the fence itself would; a red banner in the same
+	 * spot leaves the gap open, because it is not this town's flag.
+	 */
+	@GameTest(structure = "ifybi:hamlet", environment = "ifybi:hamlet_border",
+			maxTicks = 400, setupTicks = 40)
+	public void aFlagClosesAGapOnlyInTheTownsOwnColour(GameTestHelper helper) {
+		setUp(helper);
+		BlockPos hall = helper.absolutePos(HALL);
+		// A 3-wide gap in the north fence (x = 7..9, z = 4), well clear of the
+		// template's own gate at x = 12; x = 10 and 11 stay fenced, so the flag's
+		// own east ray has a real obstacle to reach within 9 columns.
+		for (int x = 7; x <= 9; x++) {
+			helper.setBlock(new BlockPos(x, 1, 4), Blocks.AIR);
+		}
+		helper.setBlock(new BlockPos(6, 1, 4), Blocks.WHITE_BANNER);
+
+		AtomicReference<BorderCheck> sealed = new AtomicReference<>();
+		AtomicReference<BorderCheck> open = new AtomicReference<>();
+
+		helper.startSequence()
+				.thenExecute(() -> Founding.survey(helper.getLevel(), hall, Tier.HAMLET,
+						PLAIN_EMBLEM, sealed::set))
+				.thenWaitUntil(() -> helper.assertTrue(sealed.get() != null,
+						Component.literal("the first survey never came back")))
+				.thenExecute(() -> helper.assertTrue(sealed.get().sealed(),
+						Component.literal("a matching flag beside a 3-wide gap did not seal it: "
+								+ sealed.get().surveyText())))
+				// The same gap, a banner of another colour: no longer this town's flag.
+				.thenExecute(() -> helper.setBlock(new BlockPos(6, 1, 4), Blocks.RED_BANNER))
+				.thenExecute(() -> Founding.survey(helper.getLevel(), hall, Tier.HAMLET,
+						PLAIN_EMBLEM, open::set))
+				.thenWaitUntil(() -> helper.assertTrue(open.get() != null,
+						Component.literal("the second survey never came back")))
+				.thenExecute(() -> {
+					// A 3-wide opening is wider than the leak-naming heuristic's own
+					// narrow-gap pinch point, so the survey may report it as "Open
+					// at" the gap or, finding nothing narrower on the route at all,
+					// as "Open from" a compass side (BorderCheck#noBorder) — either
+					// way it is refused, which is all this test is about.
+					helper.assertFalse(open.get().sealed(),
+							Component.literal("a red banner closed a white town's gap"));
+					helper.assertTrue(!open.get().surveyText().isEmpty(),
+							Component.literal("a red banner's gap passed the survey with no refusal"));
 				})
 				.thenSucceed();
 	}
@@ -297,8 +360,11 @@ public class WorldGameTest {
 		// A test drives dawns, not hours; the hourly Safety measure of
 		// docs/mechanics/07 would otherwise queue work between them.
 		ifybi.mod.dawn.SafetyClock.enabled(false);
+		// The fixed box: the plate stands proud of the flat test world, so a
+		// grown box has no outside that can climb onto it (Scenes.setUp).
 		ModConfig.set(Config.defaults().with(Map.of(
-				"tiers.hamlet.searchBox", SEARCH_BOX)));
+				"tiers.hamlet.searchBox", SEARCH_BOX,
+				"claims.searchBoxGrowth", 1)));
 		// Deprecated for removal in 1.21.8 with no supported replacement: the
 		// only other mock is makeMockPlayer(GameType), which returns a plain
 		// Player and not a ServerPlayer, and every path under test —
@@ -307,6 +373,10 @@ public class WorldGameTest {
 		// Mojang ships the replacement.
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		player.setItemInHand(InteractionHand.MAIN_HAND, WorldModule.charter("Wickford"));
+		// The Charter's own emblem is a plain white banner (WorldModule#charter);
+		// the gate needs a matching flag beside it or it leaves every test's
+		// Border open (02, "Flags").
+		helper.setBlock(GATE_FLAG, Blocks.WHITE_BANNER);
 		return player;
 	}
 

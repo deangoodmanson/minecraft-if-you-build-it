@@ -18,6 +18,8 @@ class ConfigTest {
 	@Test
 	void loadsTheShippedDefaults() {
 		assertEquals(7, SHIPPED.getInt("agent.arrivalDays"));
+		assertEquals(4, SHIPPED.getInt("claims.searchBoxGrowth"));
+		assertEquals(640, SHIPPED.getInt("claims.searchBoxMax"));
 		assertEquals(30, SHIPPED.getInt("agent.reappraisalDays"));
 		assertEquals(60, SHIPPED.getInt("leases.termDays"));
 		assertEquals(30, SHIPPED.getInt("review.intervalDays"));

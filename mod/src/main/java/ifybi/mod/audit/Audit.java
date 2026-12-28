@@ -133,7 +133,7 @@ public final class Audit {
 
 	// ---- the state line ------------------------------------------------------
 
-	/** "Tier, residents, Households, ledger marks, Treasury units, granary points, Safety/Provisions/Shelter levels, Score with its five dimensions, change hash." */
+	/** "Tier, Claim, residents, Households, ledger marks, Treasury units, granary points, Safety/Provisions/Shelter levels, Score with its five dimensions, change hash." */
 	private static String stateLine(TownState state, TownDawn.Result result) {
 		ifybi.rules.domain.Town town = state.town;
 		Score score = town.score();
@@ -141,11 +141,13 @@ public final class Audit {
 		String provisions = levelOf(result, "provisions");
 		String shelter = levelOf(result, "shelter");
 		return String.format(Locale.ROOT,
-				"Tier %s | residents %d | households %d | ledger %.2f marks | treasury %d units | "
+				"Tier %s | claim %d columns %s | residents %d | households %d | ledger %.2f marks | "
+						+ "treasury %d units | "
 						+ "granary %.1f pts | Safety %s | Provisions %s | Shelter %s | "
 						+ "Score %.0f (Safety %.0f, Roads %.0f, Housing %.0f, Work %.0f, Beauty %.0f) | "
 						+ "changeHash %d",
-				town.tier().key(), town.residentCount(), town.households().size(),
+				town.tier().key(), town.claim().area(), town.claim().sealed() ? "sealed" : "open",
+				town.residentCount(), town.households().size(),
 				town.ledger().marks(), town.ledger().treasuryUnits(),
 				town.needs().granaryHungerPoints(), safety, provisions, shelter, score.total(),
 				score.safety(), score.roads(), score.housing(), score.work(), score.beauty(),

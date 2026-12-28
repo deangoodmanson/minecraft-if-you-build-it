@@ -30,12 +30,12 @@ public final class Charter {
 	private Charter() {
 	}
 
-	/** A Charter for a town of this name, with this banner as its emblem. */
-	public static ItemStack of(String townName, String emblemItemId) {
+	/** A Charter for a town of this name, with this {@link Emblem#key emblem key}. */
+	public static ItemStack of(String townName, String emblemKey) {
 		ItemStack stack = new ItemStack(Items.LECTERN);
 		CompoundTag charter = new CompoundTag();
 		charter.putString(NAME, townName);
-		charter.putString(EMBLEM, emblemItemId);
+		charter.putString(EMBLEM, emblemKey);
 		CompoundTag data = new CompoundTag();
 		data.put(TAG, charter);
 		stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
@@ -52,6 +52,7 @@ public final class Charter {
 		return read(stack, NAME);
 	}
 
+	/** The emblem key ({@link Emblem#key}) this Charter carries. */
 	public static Optional<String> emblem(ItemStack stack) {
 		return read(stack, EMBLEM);
 	}

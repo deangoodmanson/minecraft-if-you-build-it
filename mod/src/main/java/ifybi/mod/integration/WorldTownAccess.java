@@ -252,8 +252,10 @@ public final class WorldTownAccess implements TownAccess {
 			return DyeColor.WHITE;
 		}
 
-		// "minecraft:light_blue_banner" -> light_blue.
-		String id = state.emblem;
+		// "minecraft:light_blue_banner" -> light_blue; a decorated emblem
+		// carries its pattern layers after a "|" (ifybi.mod.world.Emblem#key),
+		// which the base-colour item id never has.
+		String id = state.emblem.split("\\|", 2)[0];
 		int colon = id.indexOf(':');
 		String name = (colon < 0 ? id : id.substring(colon + 1)).toLowerCase(Locale.ROOT);
 

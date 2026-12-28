@@ -7,17 +7,21 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import ifybi.mod.state.ModConfig;
+import ifybi.mod.state.TownState;
+import ifybi.mod.state.Towns;
 import ifybi.mod.ui.ClaimTitles;
 import ifybi.mod.ui.Dialogs;
 import ifybi.mod.ui.Lang;
 import ifybi.mod.ui.MemberRole;
 import ifybi.mod.ui.Money;
-import ifybi.mod.state.ModConfig;
 import ifybi.mod.ui.Prefs;
 import ifybi.mod.ui.ReportBook;
 import ifybi.mod.ui.Screens;
 import ifybi.mod.ui.Sidebar;
 import ifybi.mod.ui.TownAccess;
+import ifybi.mod.world.BorderScan;
+import ifybi.mod.world.Emblem;
 import ifybi.mod.ui.TownAccess.Member;
 import ifybi.mod.ui.TownAccess.Outcome;
 import ifybi.mod.ui.TownAccess.PlotRef;
@@ -34,6 +38,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * {@code /town …}: every screen by command, and the two player toggles
@@ -52,6 +57,7 @@ import net.minecraft.server.level.ServerPlayer;
  *   /town market                   the Market screen
  *   /town hud on|off               the scoreboard sidebar
  *   /town titles on|off            the Claim-entry title
+ *   /town scan                     gold Claim / red leak preview for 30s
  * </pre>
  *
  * <p>{@code /town ui …} is the other half: the targets of every dialog button.
@@ -71,6 +77,8 @@ public final class TownCommand {
 		dispatcher.register(Commands.literal("town")
 				.executes(context -> openTown(context.getSource()))
 				.then(Commands.literal("status").executes(TownCommand::status))
+				.then(Commands.literal("scan").executes(TownCommand::scan))
+				.then(Commands.literal("banner").executes(TownCommand::banner))
 				.then(Commands.literal("market")
 						.executes(context -> openMarket(context.getSource(), 0))
 						.then(Commands.argument("page", IntegerArgumentType.integer(0, 999))
@@ -272,6 +280,76 @@ public final class TownCommand {
 
 		for (String line : Screens.statusLines(town.get(), access)) {
 			source.sendSuccess(() -> Component.literal(line), false);
+		}
+
+		return 1;
+	}
+
+	/**
+	 * {@code /town scan}: paint the Claim gold and any leak red for 30 seconds,
+	 * client-side only (fake block updates to the player who ran it).
+	 */
+	private static int scan(CommandContext<CommandSourceStack> context)
+			throws CommandSyntaxException {
+		CommandSourceStack source = context.getSource();
+		ServerPlayer player = source.getPlayerOrException();
+		TownAccess access = TownAccess.get();
+		Town town = access.townOf(player).orElse(null);
+
+		if (town == null) {
+			source.sendFailure(Lang.text("ifybi.cmd.notinatown"));
+			return 0;
+		}
+
+		if (!gate(source, access, town, player, role -> true, "ifybi.cmd.notamember")) {
+			return 0;
+		}
+
+		BorderScan.start(player, town);
+		return 1;
+	}
+
+	/**
+	 * {@code /town banner}: a fresh copy of the town's own emblem banner, for
+	 * planting beside a gate, a door, or a gap in the road (02, "Flags").
+	 */
+	private static int banner(CommandContext<CommandSourceStack> context)
+			throws CommandSyntaxException {
+		CommandSourceStack source = context.getSource();
+		ServerPlayer player = source.getPlayerOrException();
+		TownAccess access = TownAccess.get();
+		Town town = access.townOf(player).orElse(null);
+
+		if (town == null) {
+			source.sendFailure(Lang.text("ifybi.cmd.notinatown"));
+			return 0;
+		}
+
+		if (!gate(source, access, town, player, role -> true, "ifybi.cmd.notamember")) {
+			return 0;
+		}
+
+		TownState state = Towns.get(town.id());
+
+		if (state == null) {
+			source.sendFailure(Lang.text("ifybi.cmd.towngone"));
+			return 0;
+		}
+
+		ItemStack stack = Emblem.stack(state.emblem, player.level().registryAccess());
+
+		if (!player.getInventory().add(stack)) {
+			player.drop(stack, false);
+		}
+
+		source.sendSuccess(() -> Lang.text("ifybi.cmd.banner.given", town.name()), false);
+
+		// A plain white banner is the Charter recipe's own default (WorldModule
+		// #charter), so more than one town is likely to share this exact emblem;
+		// worth telling the player, since a stranger's white banner closes their
+		// gaps too.
+		if (!state.emblem.contains("|")) {
+			source.sendSuccess(() -> Lang.text("ifybi.cmd.banner.plain"), false);
 		}
 
 		return 1;

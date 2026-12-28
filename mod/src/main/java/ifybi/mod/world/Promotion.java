@@ -149,8 +149,10 @@ public final class Promotion {
 		Town promoted = TierRules.promote(cfg, state.town.withLedger(ledger), today);
 
 		// Re-run the Border survey at the new Tier's search box and store the
-		// grown Claim (09: "the Claim grows").
-		BorderCheck border = Founding.surveyNow(level, state.hall, next);
+		// grown Claim (09: "the Claim grows"). The town's own flags stand at
+		// the new Tier too, so the survey opens their lines exactly as the
+		// dawn's own will (02, "Flags").
+		BorderCheck border = Founding.surveyNow(level, state.hall, next, state.emblem);
 		Claim claim = InspectionRules.claim(border, today);
 		state.town = promoted.withClaim(claim);
 

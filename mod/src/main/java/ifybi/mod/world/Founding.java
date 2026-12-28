@@ -41,20 +41,54 @@ public final class Founding {
 	private Founding() {
 	}
 
-	/** Run the survey on the worker; {@code then} runs on the server thread. */
+	/** Run the survey on the worker, with no flags; {@code then} runs on the server thread. */
 	public static void survey(ServerLevel level, BlockPos hall, Tier tier,
 			Consumer<BorderCheck> then) {
+		survey(level, hall, tier, 0, null, then);
+	}
+
+	/** The same survey, the town's flags being the banners whose emblem is {@code emblem} (02, "Flags"). */
+	public static void survey(ServerLevel level, BlockPos hall, Tier tier, String emblem,
+			Consumer<BorderCheck> then) {
+		survey(level, hall, tier, 0, emblem, then);
+	}
+
+	/**
+	 * The survey over a box at least {@code side} wide (0 for the Tier's own).
+	 * An open result is tried again on a box twice the side, up to
+	 * {@code claims.searchBoxGrowth} times the Tier's, because a town may
+	 * spread any way it likes up to its area cap and the box must not cut
+	 * through what it encloses: an enclosure the edge runs through reads as
+	 * open on the small box and sealed on the big one, while a real gap reads
+	 * as open on both (02, "Sealing"). The box the answer was found on is
+	 * {@code border.box()}; a caller that keeps the town remembers its side.
+	 *
+	 * @param emblem the town's emblem key ({@link Emblem#key}), whose banners in
+	 *               the box are the town's flags; null for a town with none yet
+	 *               (a survey run before the Charter exists), which has no flags
+	 */
+	public static void survey(ServerLevel level, BlockPos hall, Tier tier, int side, String emblem,
+			Consumer<BorderCheck> then) {
 		Config cfg = ModConfig.get();
-		int side = tier.searchBox(cfg);
-		SnapshotReader.Copy copy = SnapshotReader.copy(level, hall.getX(), hall.getZ(), side);
+		int use = Math.max(side, tier.searchBox(cfg));
+		SnapshotReader.Copy copy = SnapshotReader.copy(level, hall.getX(), hall.getZ(), use);
 		Column column = new Column(hall.getX(), hall.getZ());
 		Workers.runThen(() -> {
-			BorderCheck border = BorderRules.check(cfg, copy.decode(), column, tier);
-			LOG.debug("survey at {}: {}, {} columns, {} chunk(s) missing", column,
+			BorderCheck border = BorderRules.check(cfg, copy.decode(), column, tier, emblem);
+			LOG.debug("survey at {} over {}: {}, {} columns, {} chunk(s) missing", column, use,
 					border.sealed() ? "sealed" : "open at " + border.leak(), border.area(),
 					copy.missingChunks());
 			return border;
-		}, then);
+		}, border -> {
+			int grown = BorderRules.grownBox(cfg, tier, use, border);
+			if (grown > use) {
+				LOG.info("survey at {}: the town reaches the edge of its {} box; trying {}",
+						column, use, grown);
+				survey(level, hall, tier, grown, emblem, then);
+				return;
+			}
+			then.accept(border);
+		});
 	}
 
 	/**
@@ -64,11 +98,19 @@ public final class Founding {
 	 * the town it stamped exists. Nothing on a player's path runs the fill on
 	 * the server thread (ADR-0005).
 	 */
-	public static BorderCheck surveyNow(ServerLevel level, BlockPos hall, Tier tier) {
+	public static BorderCheck surveyNow(ServerLevel level, BlockPos hall, Tier tier, String emblem) {
 		Config cfg = ModConfig.get();
-		SnapshotReader.Copy copy = SnapshotReader.copy(level, hall.getX(), hall.getZ(),
-				tier.searchBox(cfg));
-		return BorderRules.check(cfg, copy.decode(), new Column(hall.getX(), hall.getZ()), tier);
+		int side = tier.searchBox(cfg);
+		while (true) {
+			SnapshotReader.Copy copy = SnapshotReader.copy(level, hall.getX(), hall.getZ(), side);
+			BorderCheck border = BorderRules.check(cfg, copy.decode(),
+					new Column(hall.getX(), hall.getZ()), tier, emblem);
+			int grown = BorderRules.grownBox(cfg, tier, side, border);
+			if (grown == side) {
+				return border;
+			}
+			side = grown;
+		}
 	}
 
 	/** The survey's one line: "Sealed: 4,180 columns" or "Open at 120, -35". */
@@ -154,6 +196,7 @@ public final class Founding {
 		state.founderLastSeen = System.currentTimeMillis();
 		state.dimension = level.dimension().location().toString();
 		state.hall = hall;
+		state.searchBox = border.box().sizeX();
 		state.emblem = emblem;
 		state.lastWorldDay = worldDay(level);
 

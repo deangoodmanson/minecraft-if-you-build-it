@@ -45,6 +45,7 @@ public final class WorldModule {
 		Workers.register();
 		Protection.register();
 		ClaimEntryEvents.register();
+		BorderScan.register();
 		Succession.register();
 		PuppetService.register();
 		Incidents.register();
@@ -80,7 +81,8 @@ public final class WorldModule {
 		}
 		BlockPos where = sp.blockPosition();
 		sp.sendSystemMessage(Component.literal("Surveying..."));
-		Founding.survey(level, where, Tier.HAMLET, border ->
+		String emblem = Charter.emblem(stack).orElse(null);
+		Founding.survey(level, where, Tier.HAMLET, emblem, border ->
 				sp.sendSystemMessage(Component.literal(Founding.surveyLine(border))));
 		return InteractionResult.SUCCESS;
 	}
@@ -121,7 +123,7 @@ public final class WorldModule {
 			player.sendSystemMessage(Component.literal("There is no room for the Town Hall here"));
 			return;
 		}
-		Founding.survey(level, hall, Tier.HAMLET, border -> {
+		Founding.survey(level, hall, Tier.HAMLET, emblem, border -> {
 			String refusal = Founding.refusal(level, player.getUUID(), hall, border);
 			if (refusal != null) {
 				player.sendSystemMessage(Component.literal(refusal));

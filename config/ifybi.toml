@@ -93,6 +93,14 @@ minGap = 0
 # Days a breached Border keeps its last sealed footprint before the Claim shrinks.
 # docs/mechanics/02-towns-and-plots.md — Breach
 breachGraceDays = 3
+# How far a town's search box may grow past its Tier's side, doubling each time
+# the town's own walker reaches the box's edge: 4 lets a Hamlet's 80 become 320,
+# so a town may spread any way it likes up to its area cap rather than sitting
+# centred on its Charter. docs/mechanics/02-towns-and-plots.md — Sealing
+searchBoxGrowth = 4
+# The widest box any town gets whatever its Tier's growth: the reader copies the
+# whole box every dawn, and a City in breach must not copy half the map.
+searchBoxMax = 640
 
 [towns]
 # Days after the Town Hall is broken before the town dissolves.

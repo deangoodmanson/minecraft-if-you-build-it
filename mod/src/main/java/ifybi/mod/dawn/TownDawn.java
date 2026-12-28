@@ -202,6 +202,11 @@ public final class TownDawn {
 	/**
 	 * Everything the worker is allowed to see.
 	 *
+	 * @param emblem      the town's emblem key ({@code ifybi.mod.world.Emblem
+	 *                    #key}, {@code TownState.emblem}), whose banners in the
+	 *                    search box are the town's flags (02, "Flags"); null
+	 *                    for a reader-less caller and every rules test, which
+	 *                    reads as a town with no flags
 	 * @param entryDoors  Plot id to the entry door its fill starts from
 	 * @param requested   Plots whose owner asked for an inspection
 	 * @param killed      Residents whose Puppet was killed since the last dawn
@@ -268,6 +273,7 @@ public final class TownDawn {
 			WorldSnapshot snapshot,
 			Box searchBox,
 			Column hall,
+			String emblem,
 			Map<UUID, Pos> entryDoors,
 			Set<UUID> requested,
 			Set<UUID> killed,
@@ -335,9 +341,9 @@ public final class TownDawn {
 				long lastChangeHash, int today, Config cfg, Dice dice, RouteReader routeReader,
 				List<Column> hubs, List<RoadLinkRules.ConnectedTown> connectedTowns,
 				boolean promotionRequested, FieldReader fieldReader) {
-			this(town, snapshot, searchBox, hall, entryDoors, requested, killed, treasuryRoomUnits,
-					granaryPoints, hostileMobs, incidentPenalty, openElsewhere, headroom,
-					lastChangeHash, today, cfg, dice, routeReader, hubs, connectedTowns,
+			this(town, snapshot, searchBox, hall, null, entryDoors, requested, killed,
+					treasuryRoomUnits, granaryPoints, hostileMobs, incidentPenalty, openElsewhere,
+					headroom, lastChangeHash, today, cfg, dice, routeReader, hubs, connectedTowns,
 					promotionRequested, fieldReader, null, Map.of(), false, false, Set.of(),
 					Map.of(), Map.of(), null);
 		}
@@ -513,7 +519,8 @@ public final class TownDawn {
 		}
 
 		// 2. The Border.
-		BorderCheck border = BorderRules.check(cfg, in.snapshot(), in.hall(), s.town.tier());
+		BorderCheck border = BorderRules.check(cfg, in.snapshot(), in.hall(), s.town.tier(),
+				in.emblem());
 		border = applyBorder(in, s, border, today);
 
 		// 3. Roads: which Structures are connected (03, "Road").
@@ -606,7 +613,7 @@ public final class TownDawn {
 			// outer wall is open shrinks to whatever inner ring still seals the
 			// Hall, and to nothing when none does.
 			BorderCheck shrunk = BorderRules.shrink(cfg, in.snapshot(), in.hall(),
-					s.town.tier());
+					s.town.tier(), in.emblem());
 			s.town = s.town.withClaim(InspectionRules.claim(shrunk, today)
 					.breach(since == null ? today : since));
 			s.effects.add(new Effect.PostNotice(s.town.id(), NoticeKind.NEED_RED,
@@ -621,7 +628,15 @@ public final class TownDawn {
 			s.town = s.town.withClaim(s.town.claim().seal(today));
 			return border;
 		}
+		int before = s.town.claim().area();
+		boolean wasSealed = s.town.claim().sealed();
 		s.town = s.town.withClaim(InspectionRules.claim(border, today));
+		// A Claim that grew or shrank while staying sealed is worth a line, or
+		// the owner never learns the Border moved: "Sealed: 1,173 columns".
+		if (!wasSealed || before != border.area()) {
+			s.effects.add(new Effect.PostNotice(s.town.id(), NoticeKind.GROWTH_HALTED,
+					String.format(java.util.Locale.ROOT, "Sealed: %,d columns", border.area())));
+		}
 		return border;
 	}
 

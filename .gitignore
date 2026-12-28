@@ -50,3 +50,4 @@ tools/rating/out/
 
 # The deepslate render experiment writes its comparison PNGs here.
 tools/rating/deepslate/out/
+__pycache__/

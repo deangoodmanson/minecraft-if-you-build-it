@@ -68,13 +68,18 @@ public final class Stamping {
 					Towns.at(level, hall).town.name()));
 		}
 
-		BorderCheck border = Founding.surveyNow(level, hall, tier);
+		// A stamped town's emblem is always the plain white banner (02,
+		// "Flags"): a stamped scene has no Charter of its own to read one
+		// from, and any flag its template plants beside a gate is a plain
+		// white banner too.
+		String emblem = "minecraft:white_banner";
+		BorderCheck border = Founding.surveyNow(level, hall, tier, emblem);
 		if (!border.surveyText().isEmpty()) {
 			return Outcome.fail(Lang.text("ifybi.cmd.debug.stamped.open", border.surveyText()));
 		}
 
 		TownState state = Founding.create(level, by.getUUID(), hall, name(template),
-				"minecraft:white_banner", border);
+				emblem, border);
 		state.town = state.town.withTier(tier);
 
 		List<String> adopted = adoptSigns(level, state, by, origin, size);

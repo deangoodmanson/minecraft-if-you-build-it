@@ -87,6 +87,7 @@ public class MinesGameTest {
 	private static Map<String, Object> villageConfig(Map<String, Object> extra) {
 		Map<String, Object> config = new HashMap<>();
 		config.put("tiers.hamlet.searchBox", Scenes.SEARCH_BOX);
+		config.put("claims.searchBoxGrowth", 1);
 		config.put("tiers.village.searchBox", Scenes.SEARCH_BOX);
 		config.putAll(extra);
 		return config;

@@ -53,6 +53,7 @@ public final class GridSnapshot implements Snapshot {
     private final Block[] palette;
     private final int[] surface;
     private final List<Sign> signs;
+    private final List<Banner> banners;
     private final List<EntitySpot> entities;
     private final long changeHash;
 
@@ -79,6 +80,7 @@ public final class GridSnapshot implements Snapshot {
         this.palette = buildPalette(legend);
         this.surface = buildSurface();
         this.signs = buildSigns();
+        this.banners = buildBanners();
         this.entities = buildEntities();
         this.changeHash = buildHash();
     }
@@ -327,6 +329,11 @@ public final class GridSnapshot implements Snapshot {
     }
 
     @Override
+    public List<Banner> banners() {
+        return banners;
+    }
+
+    @Override
     public List<EntitySpot> entities() {
         return entities;
     }
@@ -393,6 +400,24 @@ public final class GridSnapshot implements Snapshot {
                     }
                     Pos p = new Pos(originX + x, originY + i, originZ + z);
                     out.add(new Sign(p, legend.lines(c), attachment(p), adjacentDoor(p)));
+                }
+            }
+        }
+        return List.copyOf(out);
+    }
+
+    /** Every banner in the grid, the legend's {@code 'J'} among them (02, "Flags"). */
+    private List<Banner> buildBanners() {
+        List<Banner> out = new ArrayList<>();
+        for (int i = 0; i < layers.size(); i++) {
+            for (int z = 0; z < depth; z++) {
+                for (int x = 0; x < width; x++) {
+                    char c = layers.get(i)[z][x];
+                    Block b = at(c);
+                    if (!Block.BANNER.equals(b.furnishing())) {
+                        continue;
+                    }
+                    out.add(new Banner(new Pos(originX + x, originY + i, originZ + z), b.id()));
                 }
             }
         }

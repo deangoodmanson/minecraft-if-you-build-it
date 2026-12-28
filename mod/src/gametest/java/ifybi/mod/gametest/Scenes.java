@@ -61,6 +61,16 @@ public final class Scenes {
 	public static final BlockPos GRANARY = new BlockPos(18, 1, 16);
 	public static final BlockPos GRANARY_SIGN = new BlockPos(18, 2, 16);
 	public static final BlockPos FENCE_GAP = new BlockPos(8, 1, 4);
+	/** The template's own gate, on the north fence, at x = 12. */
+	public static final BlockPos FENCE_GATE = new BlockPos(12, 1, 4);
+	/**
+	 * The town's flag, standing on the gate's east fence post: its line runs
+	 * along the fence through the gate to the west post at x = 11, closing
+	 * the gate's column as Border (02, "Flags"). A closed gate is a passage
+	 * like any other since the seventh pass, so every scene founded on this
+	 * plate needs it.
+	 */
+	public static final BlockPos GATE_FLAG = new BlockPos(13, 2, 4);
 
 	/** The hamlet template's plate, 25 columns square and 6 blocks tall. */
 	private static final int PLATE = 25;
@@ -107,6 +117,11 @@ public final class Scenes {
 		SafetyClock.enabled(false);
 		Map<String, Object> config = new HashMap<>();
 		config.put("tiers.hamlet.searchBox", SEARCH_BOX);
+		// The plate stands three blocks proud of the flat test world, so a box
+		// grown past its edge has no outside that can climb onto it and every
+		// gap would read sealed: the scenes keep their fixed box (the growth
+		// itself is BorderRulesTest.anEnclosureTheBoxEdgeCutsThroughReadsOpenAndGrowsTheBox).
+		config.put("claims.searchBoxGrowth", 1);
 		// Test towns stand millions of blocks from world spawn, the default hub,
 		// so a real Travel would let one arrival in eight through and a scene
 		// that waits eleven dawns for a Household would be a coin flip. Scenes
@@ -121,6 +136,10 @@ public final class Scenes {
 		// docs/m1/integration-notes.md, "Housekeeping".
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		player.setItemInHand(InteractionHand.MAIN_HAND, WorldModule.charter("Wickford"));
+		// The Charter's own emblem is a plain white banner (WorldModule#charter),
+		// so the flag beside the template's gate must be one too, or the gate —
+		// a passage for everyone now — leaves every scene open (02, "Flags").
+		helper.setBlock(GATE_FLAG, Blocks.WHITE_BANNER);
 		return player;
 	}
 

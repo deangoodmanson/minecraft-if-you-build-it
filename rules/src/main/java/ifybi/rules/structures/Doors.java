@@ -1,5 +1,6 @@
 package ifybi.rules.structures;
 
+import ifybi.rules.world.Block;
 import ifybi.rules.world.Pos;
 import ifybi.rules.world.Sign;
 import ifybi.rules.world.Snapshot;
@@ -11,8 +12,9 @@ import java.util.Set;
 /**
  * Which doors are walls (docs/mechanics/03-structures.md, "Doors"). A door is an
  * <b>entry door</b> when a {@code [House]} sign is adjacent to it, an
- * <b>outdoor door</b> when either side of it is a sky-visible column, and
- * <b>interior</b> otherwise. Entry and outdoor doors are boundary for every fill;
+ * <b>outdoor door</b> when a sky-visible column lies straight out of either side
+ * of it, beside it or just past an eave or a porch, and <b>interior</b>
+ * otherwise. Entry and outdoor doors are boundary for every fill;
  * an interior door the fill passes through. Getting this right is what makes
  * apartments work.
  *
@@ -21,6 +23,12 @@ import java.util.Set;
  * let the fill walk out over the doorstep.
  */
 public final class Doors {
+
+    /**
+     * How far straight out of a door the open sky may start and the door still be
+     * an outdoor one: the depth of an eave or a porch, plus the first open block.
+     */
+    static final int EAVE_REACH = 3;
 
     private Doors() {
     }
@@ -47,14 +55,39 @@ public final class Doors {
         return run.isEmpty() ? door : run.get(0);
     }
 
-    /** True when either side of any half of the door is a sky-visible column (03). */
+    /**
+     * True when the open sky is straight out of either side of any half of the
+     * door, within {@link #EAVE_REACH} blocks (03). The doorstep alone is not
+     * enough: a roof that overhangs its own back door covers it, and the door
+     * would read as interior and let the fill walk out into the yard.
+     */
     public static boolean outdoor(Snapshot snap, Pos door) {
         for (Pos p : run(snap, door)) {
             for (Pos n : sides(p)) {
-                if (snap.contains(n) && snap.skyVisible(n)) {
+                if (opensOnSky(snap, n, n.x() - p.x(), n.z() - p.z())) {
                     return true;
                 }
             }
+        }
+        return false;
+    }
+
+    /**
+     * From the block beside the door, straight on until the sky, something in the
+     * way, or the reach runs out. Another door is in the way even when it stands
+     * open: what is past it is that door's outdoors and not this one's.
+     */
+    private static boolean opensOnSky(Snapshot snap, Pos first, int dx, int dz) {
+        Pos p = first;
+        for (int i = 0; i < EAVE_REACH && snap.contains(p); i++) {
+            if (snap.skyVisible(p)) {
+                return true;
+            }
+            Block b = snap.block(p);
+            if (b.doorLike() || !b.passable()) {
+                return false;
+            }
+            p = p.offset(dx, 0, dz);
         }
         return false;
     }
