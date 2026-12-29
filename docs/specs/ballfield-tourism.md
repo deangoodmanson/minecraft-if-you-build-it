@@ -69,6 +69,14 @@ you stood on. `tools/templates/make-ballfield.py` writes the template; change
 that script and rerun it, never the `.snbt`. It also writes `site/ballfield.js`,
 the same field for the player guide, so the two cannot differ.
 
+![The field from behind home plate, with players in position and sugar cane past the outfield](images/ballfield-field.jpg)
+
+![The snack stand with its pitched roof and awning, the backstop, home plate, and the end of the bleachers](images/ballfield-stand.jpg)
+
+These pictures, and the plan below, come from the player guide's 3D model, which is
+built from the same data as the template. They are not taken in Minecraft, where
+the textures, light, and villagers look different.
+
 ### Size
 
 About half scale: 51 × 51 blocks, 2,601 columns. A Hamlet Claim allows 6,400.
@@ -101,6 +109,8 @@ batter faces north-east.
  z=50  +---------------------------------------------+
        x=0   x=10       x=24           x=46      x=50
 ```
+
+![The field from straight above](images/ballfield-plan.jpg)
 
 | Part | Position | Material |
 |---|---|---|
@@ -184,7 +194,7 @@ or a partner is a set of behaviours in its brain. Taking them all out and puttin
 back only swimming, walking, and looking leaves a villager that goes where the
 mod sends it. No mixin was needed.
 
-- Eight Visitors stayed at their spots for a simulated two minutes, checked on
+- The eight Visitors of the prototype stayed at their spots for a simulated two minutes, checked on
   every tick, with a free bed and a free composter a few steps away. With the
   vanilla behaviours left in, one claimed a bed or a job within a second.
 - One moved 14 blocks away walked back within ten seconds. One that cannot find
@@ -476,20 +486,29 @@ Settled on 2026-12-29:
 - A metal backstop behind home plate.
 - Villagers must be visible on the field.
 - The order of rewards: the crowd first, then appeal, then income.
-
 - Players build the field by hand, from a page in the player guide
   (`site/index.html#ballfield`): what to build, a plan, a materials list, and a 3D
   model to turn around. The template stays an operator tool for testing.
   **Why:** building is the game, and only the bases and the sign are checked, so a
   player is free to make the rest their own.
 
-Nothing is open for Phase 1.
+No decision is open for Phase 1. What is left is to check it:
+
+- Watch it in a Java client, and replace the pictures here with screenshots.
+- Join through Geyser on Bedrock.
+- Stop the server fully with a marked field, start it again, and see that the
+  field is still the town's.
+- Rob's agreement to the `[Attraction]` sign, which is already in
+  [02](../mechanics/02-towns-and-plots.md).
+
+Phases 2 and 3 are proposals. Their numbers have not been simulated.
 
 ## Contribution note
 
 This repository is a snapshot of a private one, and Rob Shaw merges changes by
 hand. Everything after Phase 1a changes how the game behaves, so it needs his
-agreement before it is built. No issue has been filed.
+agreement before he merges it. Phase 1b is built on a branch and he has not
+reviewed it. No issue has been filed.
 
 ## Changelog
 
@@ -512,3 +531,5 @@ agreement before it is built. No issue has been filed.
   swings and base running for show. The snack stand has a pitched roof and an
   awning. The Town screen has a line for the field. The player guide has a page on
   building one, which settles that players build it by hand.
+- 2026-12-29: Pictures added from the guide's 3D model, and a list of what is left to
+  check in Phase 1.
