@@ -32,3 +32,7 @@ include 'mod'
 if (file('service').exists()) {
 	include 'service'
 }
+// A self-hosted stand-in for the rating service that uses a local Ollama
+// server (docs/local-rating.md). It never ships inside the mod.
+include 'local-rating'
+project(':local-rating').projectDir = file('tools/local-rating')

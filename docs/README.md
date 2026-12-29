@@ -18,6 +18,11 @@ One file per irreversible technical decision about the mod's build and
 platform, in [adr/](adr/). Each is immutable once `Accepted`; a changed
 decision is a new ADR that supersedes the old one.
 
+## Tools
+
+- [Local rating service](local-rating.md): scores Houses and towns with an
+  Ollama server you run yourself.
+
 ## Conventions
 
 - **Mechanics docs** are living documents and the source of truth for game

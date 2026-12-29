@@ -1,0 +1,47 @@
+// A rating service for one server owner: the mod's own /v1 contract in front,
+// a local Ollama server behind. See docs/local-rating.md.
+// Like the private service (ADR-0009): plain Java, Gson, no Minecraft.
+plugins {
+	id 'java'
+	id 'application'
+}
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(project.java_version as int)
+	}
+}
+
+repositories {
+	mavenCentral()
+}
+
+application {
+	mainClass = 'ifybi.localrating.Main'
+	applicationDefaultJvmArgs = ['-Djava.awt.headless=true']
+}
+
+// `run` keeps its cache and jobs in tools/local-rating/run, which git ignores.
+tasks.named('run') {
+	workingDir = projectDir
+	standardInput = System.in
+}
+
+dependencies {
+	implementation "com.google.code.gson:gson:${gson_version}"
+	testImplementation platform("org.junit:junit-bom:${junit_version}")
+	testImplementation 'org.junit.jupiter:junit-jupiter'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+	useJUnitPlatform()
+	def templates = rootProject.file('mod/src/main/resources/data/ifybi/structure')
+	inputs.dir(templates)
+	systemProperty 'templates', templates.absolutePath
+	systemProperty 'java.awt.headless', 'true'
+	testLogging {
+		events 'passed', 'skipped', 'failed'
+		exceptionFormat = 'full'
+	}
+}

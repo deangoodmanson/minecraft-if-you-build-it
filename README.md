@@ -23,7 +23,9 @@ Charter Tiers as the town grows.
 `config/ifybi.toml` ships complete — every tuning value the mod uses. Two
 lines under `[rating]`, `url` and `key`, point at a separate rating service
 that is not part of this repository; without them the Reviewer and the Agent
-run with beauty and Appeal held constant.
+run with beauty and Appeal held constant. To rate with your own
+[Ollama](https://ollama.com) server instead, see
+[the local rating service](docs/local-rating.md).
 
 ## Build from source
 
