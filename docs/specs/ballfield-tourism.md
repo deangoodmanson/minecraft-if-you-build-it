@@ -1,6 +1,6 @@
 # Ballfield and Tourism
 
-**Status:** Phase 1 built, not yet seen in a real client; the rest proposed · **Requested by:** Dean · **Last updated:** 2026-12-29
+**Status:** Phase 1 built, first playtest in a Java client under way; the rest proposed · **Requested by:** Dean · **Last updated:** 2026-12-29
 
 Working document. It is not in the mechanics index because
 `docs/mechanics/` describes the game's actual rules, and this is not one yet.
@@ -64,8 +64,8 @@ Two steps, and Phase 1 is not done until both are:
   town, and Visitors appear on it (R9). This is new mod behaviour.
 
 To see it, stand on flat, open ground and run the command as an operator. The
-field appears to the south and east, with its surface one block above the ground
-you stood on. `tools/templates/make-ballfield.py` writes the template; change
+field appears to the south and east, level with the ground you stood on: its own
+grass replaces that ground. `tools/templates/make-ballfield.py` writes the template; change
 that script and rerun it, never the `.snbt`. It also writes `site/ballfield.js`,
 the same field for the player guide, so the two cannot differ.
 
@@ -209,7 +209,8 @@ mod sends it. No mixin was needed.
 - They come at 1,000 on the day clock and start for home at 11,500. Anyone still
   walking at 12,500 is removed, before monsters spawn near 13,000.
 
-Still missing: no one has watched them in a real client.
+Dean is playtesting them in a Java client. The walks in and out, base running, and
+frame rate have not been reported on yet.
 
 #### Coming and going
 
@@ -236,8 +237,11 @@ Nobody throws, catches, or scores. Playing baseball is still not included.
 - The batter holds a stick, and everyone watches them. The batter watches the
   pitcher.
 - About every ten seconds the batter turns through a swing, with the knock of wood
-  on wood. The fielders then shift to a new place near their own.
-- Every third swing is a hit, and the batter runs all four bases.
+  on wood. First base, shortstop, and centre field then shift to a new
+  place near their own. The pitcher stays on the mound's plate and the catcher
+  behind home plate.
+- The batter stands beside home plate, on the third base side. Every third swing is
+  a hit, and the batter runs all four bases and steps back beside the plate.
 - **Limit:** a vanilla villager's arms are folded and cannot swing. A turn of the
   body and the sound are all a server can show without a client mod.
 
@@ -289,7 +293,8 @@ The template, layout, road, and Claim checks are done, in `BallfieldGameTest`.
 The Visitor checks are done too, with the walks in and out, the batter's run, and
 the Town screen's line. The restart check
 saves the town to disk and loads it back inside one running server; a full stop
-and start has not been tried. The walk-through in a real client is not done.
+and start has not been tried. The walk-through in a Java client has started
+and is not finished.
 
 - `/ifybi debug stamp ballfield` places the whole field on flat ground.
 - A game test confirms the bases, backstop, bleachers, stand, and cane are where
@@ -494,7 +499,7 @@ Settled on 2026-12-29:
 
 No decision is open for Phase 1. What is left is to check it:
 
-- Watch it in a Java client, and replace the pictures here with screenshots.
+- Finish the playtest in a Java client, and replace the pictures here with screenshots.
 - Join through Geyser on Bedrock.
 - Stop the server fully with a marked field, start it again, and see that the
   field is still the town's.
@@ -533,3 +538,6 @@ reviewed it. No issue has been filed.
   building one, which settles that players build it by hand.
 - 2026-12-29: Pictures added from the guide's 3D model, and a list of what is left to
   check in Phase 1.
+- 2026-12-29: First playtest in a Java client. Fixed: a stamped field stood one block
+  above the ground, the pitcher and catcher strayed from their places, and
+  the batter stayed on home plate after a run, and the snack sign showed quote marks.

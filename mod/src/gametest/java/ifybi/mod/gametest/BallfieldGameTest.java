@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -44,6 +45,7 @@ import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.phys.AABB;
@@ -54,7 +56,7 @@ import net.minecraft.world.phys.AABB;
  *
  * <p>{@code ifybi:ballfield_plot} is a bare 61-block plot. Each test lays a
  * grass floor over it and stamps the 51-block field five blocks in from every
- * side, one block above that floor, as it lands on flat ground in play.
+ * side, in place of that floor, as it lands on flat ground in play.
  */
 public class BallfieldGameTest {
 
@@ -86,6 +88,10 @@ public class BallfieldGameTest {
 						helper.assertBlockPresent(Blocks.WHITE_CARPET, field(plate));
 						helper.assertBlockPresent(Blocks.COARSE_DIRT, field(plate.below()));
 					}
+					// Level with the land around it: the same grass, inside the field and out.
+					helper.assertBlockPresent(Blocks.GRASS_BLOCK, new BlockPos(MARGIN - 1, 0, 30));
+					helper.assertBlockPresent(Blocks.GRASS_BLOCK, new BlockPos(MARGIN, 0, 30));
+					helper.assertBlockPresent(Blocks.AIR, new BlockPos(MARGIN, 1, 30));
 					// Grass inside the diamond and beyond it.
 					helper.assertBlockPresent(Blocks.GRASS_BLOCK, field(new BlockPos(20, 0, 30)));
 					helper.assertBlockPresent(Blocks.GRASS_BLOCK, field(new BlockPos(30, 0, 20)));
@@ -94,6 +100,10 @@ public class BallfieldGameTest {
 					same(helper, 36, count(helper, s -> s.is(Blocks.SPRUCE_STAIRS)), "roof stairs");
 					same(helper, 7, count(helper, s -> s.is(Blocks.LANTERN)), "lanterns");
 					helper.assertBlockPresent(Blocks.OAK_WALL_SIGN, field(new BlockPos(4, 3, 44)));
+					var snacks = helper.getBlockEntity(field(new BlockPos(4, 3, 44)), SignBlockEntity.class);
+					helper.assertValueEqual(List.of("", "Snacks", "", ""),
+							Stream.of(snacks.getFrontText().getMessages(false)).map(Component::getString).toList(),
+							Component.literal("words on the snack stand"));
 					helper.assertBlockPresent(Blocks.OAK_DOOR, field(new BlockPos(7, 1, 47)));
 
 					helper.assertTrue(cane > 1000, Component.literal("only " + cane + " cane"));
@@ -176,7 +186,7 @@ public class BallfieldGameTest {
 		}
 
 		// The survey is centred on the hall, so it stands mid-outfield here.
-		BlockPos hall = helper.absolutePos(new BlockPos(PLOT / 2, 2, PLOT / 2));
+		BlockPos hall = helper.absolutePos(new BlockPos(PLOT / 2, 1, PLOT / 2));
 		BorderCheck border = Founding.surveyNow(helper.getLevel(), hall, Tier.HAMLET,
 				"minecraft:white_banner");
 		helper.assertTrue(border.sealed(), Component.literal(Founding.surveyLine(border)));
@@ -185,7 +195,7 @@ public class BallfieldGameTest {
 
 	private static TownState town(GameTestHelper helper, ServerPlayer founder) {
 		return Founding.create(helper.getLevel(), founder.getUUID(),
-				helper.absolutePos(new BlockPos(PLOT / 2, 2, PLOT / 2)), "Dyersfield",
+				helper.absolutePos(new BlockPos(PLOT / 2, 1, PLOT / 2)), "Dyersfield",
 				"minecraft:white_banner", walled(helper));
 	}
 
@@ -328,6 +338,7 @@ public class BallfieldGameTest {
 		helper.setBlock(composter, Blocks.COMPOSTER);
 		Set<Villager> moved = new HashSet<>();
 		Set<Integer> bases = new HashSet<>();
+		int[] onPlate = {0};
 		List<Villager> first = new ArrayList<>();
 
 		helper.startSequence()
@@ -349,6 +360,10 @@ public class BallfieldGameTest {
 							helper.assertTrue(on.getX() >= 8 && on.getX() <= 26
 											&& on.getZ() >= 24 && on.getZ() <= 42,
 									Component.literal("the batter is at " + on.toShortString()));
+							// Home from a run, then off the plate again and back beside it.
+							onPlate[0] = on.equals(HOME) ? onPlate[0] + 1 : 0;
+							helper.assertTrue(onPlate[0] <= 60, Component.literal(
+									"the batter is standing on home plate"));
 							for (int base = 0; base < 4; base++) {
 								if (away(villager, corner.offset(PLATES.get(base))) < 1.5) {
 									bases.add(base);
@@ -356,6 +371,9 @@ public class BallfieldGameTest {
 							}
 						} else helper.assertTrue(away <= spot.roam() + 1.5, Component.literal(
 								"Visitor " + i + " is " + away + " from its spot"));
+						// The pitcher is on the plate, never in front of it, and the catcher off home.
+						helper.assertTrue(i > 1 || away <= 0.75, Component.literal(
+								(i == 0 ? "the pitcher" : "the catcher") + " is " + away + " off its block"));
 						if (away > 0.9) {
 							moved.add(villager);
 						}
@@ -657,7 +675,7 @@ public class BallfieldGameTest {
 		for (int i = 0; i < now.size(); i++) {
 			Visitors.Spot spot = Visitors.SPOTS.get(i);
 			double away = away(now.get(i), corner.offset(spot.at()));
-			helper.assertTrue(away <= (i == Visitors.BATTER ? 1.5 : spot.roam() + 1), Component.literal(
+			helper.assertTrue(away <= (i == Visitors.BATTER ? 1.5 : spot.roam() == 0 ? 0.6 : spot.roam() + 1), Component.literal(
 					"Visitor " + i + " is still " + away + " from its spot"));
 		}
 	}
@@ -693,7 +711,7 @@ public class BallfieldGameTest {
 	private static ServerPlayer stamp(GameTestHelper helper, Map<String, Object> config) {
 		ServerPlayer player = clearPlot(helper, config);
 		BlockPos corner = helper.absolutePos(field(BlockPos.ZERO));
-		player.snapTo(corner.getX() + 0.5, corner.getY(), corner.getZ() + 0.5);
+		player.snapTo(corner.getX() + 0.5, corner.getY() + 1, corner.getZ() + 0.5);
 
 		Outcome outcome = Stamping.stamp(player, "ballfield", Tier.HAMLET);
 		helper.assertTrue(outcome.ok(), outcome.message());
@@ -704,7 +722,7 @@ public class BallfieldGameTest {
 
 	/** Field position to structure position. */
 	private static BlockPos field(BlockPos at) {
-		return at.offset(MARGIN, 1, MARGIN);
+		return at.offset(MARGIN, 0, MARGIN);
 	}
 
 	private static boolean inside(BlockPos at) {

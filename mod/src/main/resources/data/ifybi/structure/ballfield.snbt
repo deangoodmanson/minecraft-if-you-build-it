@@ -3621,7 +3621,7 @@
       {pos: [4, 3, 2], state: "minecraft:sugar_cane{age:0}"},
       {pos: [4, 3, 8], state: "minecraft:oak_log{axis:y}"},
       {pos: [4, 3, 22], state: "minecraft:oak_log{axis:y}"},
-      {pos: [4, 3, 44], state: "minecraft:oak_wall_sign{facing:north,waterlogged:false}", nbt: {id:"minecraft:sign",is_waxed:1b,front_text:{has_glowing_text:0b,color:"black",messages:['""','"Snacks"','""','""']},back_text:{has_glowing_text:0b,color:"black",messages:['""','""','""','""']}}},
+      {pos: [4, 3, 44], state: "minecraft:oak_wall_sign{facing:north,waterlogged:false}", nbt: {id:"minecraft:sign",is_waxed:1b,front_text:{has_glowing_text:0b,color:"black",messages:["","Snacks","",""]},back_text:{has_glowing_text:0b,color:"black",messages:["","","",""]}}},
       {pos: [4, 3, 45], state: "minecraft:oak_planks"},
       {pos: [4, 3, 49], state: "minecraft:oak_planks"},
       {pos: [5, 3, 4], state: "minecraft:sugar_cane{age:0}"},

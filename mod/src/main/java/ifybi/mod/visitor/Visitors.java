@@ -90,6 +90,7 @@ public final class Visitors {
 	/**
 	 * A place to be, from the field's north-west corner, and how far to stray from it.
 	 *
+	 * @param roam 0 for someone who holds that very block: pitcher, catcher and batter
 	 * @param from where in the crops a player comes from; null for someone who comes to watch
 	 */
 	public record Spot(BlockPos at, int roam, BlockPos from) {
@@ -110,8 +111,8 @@ public final class Visitors {
 
 	/** Positions in the template; see the map in the spec. */
 	public static final List<Spot> SPOTS = List.of(
-			new Spot(MOUND, 1, new BlockPos(37, 1, 13)),
-			new Spot(new BlockPos(9, 1, 41), 1, new BlockPos(39, 1, 16)),    // catcher
+			new Spot(MOUND, 0, new BlockPos(37, 1, 13)),
+			new Spot(new BlockPos(9, 1, 41), 0, new BlockPos(39, 1, 16)),    // catcher
 			new Spot(new BlockPos(22, 1, 37), 2, new BlockPos(43, 1, 21)),   // first base
 			new Spot(new BlockPos(16, 1, 24), 3, new BlockPos(27, 1, 6)),    // shortstop
 			new Spot(new BlockPos(29, 1, 21), 5, new BlockPos(34, 1, 11)),   // centre field
@@ -435,7 +436,7 @@ public final class Visitors {
 			}
 			return;
 		}
-		if (away(villager, field.place(batter.spot.at())) > THERE || ++field.pitch < PITCH_CHECKS) {
+		if (!villager.blockPosition().equals(field.place(batter.spot.at())) || ++field.pitch < PITCH_CHECKS) {
 			return;
 		}
 		field.pitch = 0;
@@ -492,8 +493,9 @@ public final class Visitors {
 		BlockPos spot = running ? field.goal() : room == null ? nominal : room;
 		RandomSource random = villager.getRandom();
 		int roam = guest.spot.roam();
-		double reach = batter ? THERE : guest.onWay ? roam + 1 : roam + SLACK;
-		if (running || away(villager, spot) > reach) {
+		boolean astray = roam == 0 ? !villager.blockPosition().equals(spot)
+				: away(villager, spot) > (guest.onWay ? roam + 1 : roam + SLACK);
+		if (running || astray) {
 			if (++guest.lost > (guest.onWay ? LONG_WALK_CHECKS : LOST_CHECKS)) {
 				putBack(guest, running ? spot : room);
 			} else {

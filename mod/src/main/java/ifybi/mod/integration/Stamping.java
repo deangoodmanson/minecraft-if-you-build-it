@@ -46,7 +46,10 @@ public final class Stamping {
 
 	public static Outcome stamp(ServerPlayer by, String template, Tier tier) {
 		ServerLevel level = by.level();
-		BlockPos origin = by.blockPosition();
+		// The ballfield brings its own grass, which takes the place of the ground
+		// the player stands on, so the field is level with the land around it.
+		BlockPos origin = template.equals("ballfield")
+				? by.blockPosition().below() : by.blockPosition();
 
 		StructureTemplate loaded = Templates.load(level, template).orElse(null);
 		if (loaded == null) {

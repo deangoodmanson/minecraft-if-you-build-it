@@ -184,11 +184,12 @@ def snack_stand():
     put(3, 1, 48, "minecraft:chest{facing:north,type:single,waterlogged:false}",
         '{id:"minecraft:chest",Items:[]}')
     put(4, 5, 47, HANGING_LANTERN)
-    blank = "'\"\"'"
+    # Plain strings: since 1.21.5 a quoted JSON string here shows its quotes.
+    blank = '""'
     text = lambda line: ("{has_glowing_text:0b,color:\"black\",messages:["
                          + ",".join((blank, line, blank, blank)) + "]}")
     put(4, 3, 44, SIGN, '{id:"minecraft:sign",is_waxed:1b,front_text:'
-        + text("'\"Snacks\"'") + ",back_text:" + text(blank) + "}")
+        + text('"Snacks"') + ",back_text:" + text(blank) + "}")
 
 
 def poles():
