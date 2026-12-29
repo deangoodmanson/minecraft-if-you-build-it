@@ -19,7 +19,7 @@ import org.slf4j.LoggerFactory;
  * {@code ifybi.rules}, which has no Minecraft on its classpath and is not
  * allowed to import anything from this package.
  *
- * <p>Three registrations, and no more. The M0 spikes that used to hang here —
+ * <p>Four registrations, and no more. The M0 spikes that used to hang here —
  * the chunk-read and saved-data commands and the puppet spike command — were
  * deleted with M1a's integration; what they proved is in docs/m0/results.md and
  * what survived of their code is in {@code ifybi.mod.reader}.
@@ -37,6 +37,9 @@ public final class IfYouBuildIt implements DedicatedServerModInitializer {
 		// Puppets: the binding the M0 spike proved (docs/m0/puppet-control.md),
 		// now driven by the dawn loop rather than its own scheduler.
 		Puppets.register();
+		// Prototype: the villagers on a stamped ballfield
+		// (docs/specs/ballfield-tourism.md, Phase 1b).
+		ifybi.mod.visitor.Visitors.register();
 		// M1a: the screens, the surfaces, /town and /ifybi, and the world
 		// integration behind them (docs/mechanics/11-interface.md,
 		// docs/m1/integration-notes.md).

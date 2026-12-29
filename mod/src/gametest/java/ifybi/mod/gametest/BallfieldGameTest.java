@@ -5,11 +5,13 @@ import ifybi.mod.reader.BlockCatalog;
 import ifybi.mod.state.ModConfig;
 import ifybi.mod.state.Towns;
 import ifybi.mod.ui.TownAccess.Outcome;
+import ifybi.mod.visitor.Visitors;
 import ifybi.mod.world.Founding;
 import ifybi.rules.claim.BorderCheck;
 import ifybi.rules.domain.Tier;
 import ifybi.rules.structures.RoadRules;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -20,12 +22,21 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
+import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.phys.AABB;
 
 /**
  * The {@code ballfield} template (docs/specs/ballfield-tourism.md, Phase 1a),
@@ -153,13 +164,129 @@ public class BallfieldGameTest {
 		helper.succeed();
 	}
 
+	/**
+	 * The prototype's whole question: do villagers stay on an open field, and
+	 * leave a free bed and a free workstation beside them alone? Two minutes of
+	 * day, looked at on every tick.
+	 */
+	@GameTest(structure = "ifybi:ballfield_plot", environment = "ifybi:ballfield_visitors",
+			maxTicks = 3600, setupTicks = 20)
+	public void visitorsStayOnTheFieldAndTakeNothing(GameTestHelper helper) {
+		helper.setDayTime(2000);
+		stamp(helper);
+		ServerLevel level = helper.getLevel();
+		BlockPos corner = helper.absolutePos(field(BlockPos.ZERO));
+		// Bait within a few steps of the shortstop and of first base.
+		BlockPos bed = field(new BlockPos(19, 1, 22));
+		BlockPos composter = field(new BlockPos(26, 1, 36));
+		helper.setBlock(bed, Blocks.WHITE_BED.defaultBlockState()
+				.setValue(BedBlock.PART, BedPart.HEAD).setValue(BedBlock.FACING, Direction.NORTH));
+		helper.setBlock(bed.south(), Blocks.WHITE_BED.defaultBlockState()
+				.setValue(BedBlock.PART, BedPart.FOOT).setValue(BedBlock.FACING, Direction.NORTH));
+		helper.setBlock(composter, Blocks.COMPOSTER);
+		Set<Villager> moved = new HashSet<>();
+		List<Villager> first = new ArrayList<>();
+
+		helper.startSequence()
+				.thenWaitUntil(() -> same(helper, Visitors.SPOTS.size(),
+						Visitors.at(level, corner).size(), "Visitors"))
+				.thenExecute(() -> first.addAll(Visitors.at(level, corner)))
+				.thenExecuteFor(2400, () -> {
+					List<Villager> now = Visitors.at(level, corner);
+					helper.assertTrue(now.equals(first),
+							Component.literal("a Visitor was lost or replaced"));
+					for (int i = 0; i < now.size(); i++) {
+						Villager villager = now.get(i);
+						Visitors.Spot spot = Visitors.SPOTS.get(i);
+						double away = away(villager, corner.offset(spot.at()));
+						helper.assertTrue(away <= spot.roam() + 1.5, Component.literal(
+								"Visitor " + i + " is " + away + " from its spot"));
+						if (away > 0.9) {
+							moved.add(villager);
+						}
+						helper.assertFalse(villager.getBrain().hasMemoryValue(MemoryModuleType.HOME)
+										|| villager.getBrain().hasMemoryValue(MemoryModuleType.JOB_SITE)
+										|| villager.getBrain().hasMemoryValue(MemoryModuleType.POTENTIAL_JOB_SITE),
+								Component.literal("Visitor " + i + " claimed a bed or a job"));
+						helper.assertFalse(villager.canBreed(),
+								Component.literal("Visitor " + i + " can breed"));
+					}
+				})
+				.thenExecute(() -> {
+					helper.assertTrue(moved.size() >= 5, Component.literal(
+							"only " + moved.size() + " Visitors moved about"));
+					for (BlockPos bait : List.of(bed, composter)) {
+						same(helper, 1, level.getPoiManager().getFreeTickets(helper.absolutePos(bait)),
+								"free places at the bait");
+					}
+				})
+				.thenSucceed();
+	}
+
+	/** A shoved Visitor walks back, dusk empties the field, and strays are removed. */
+	@GameTest(structure = "ifybi:ballfield_plot", environment = "ifybi:ballfield_day",
+			maxTicks = 1600, setupTicks = 20)
+	public void visitorsComeBackAndGoHome(GameTestHelper helper) {
+		helper.setDayTime(2000);
+		stamp(helper);
+		ServerLevel level = helper.getLevel();
+		BlockPos corner = helper.absolutePos(field(BlockPos.ZERO));
+		BlockPos far = corner.offset(30, 1, 30);
+		Visitors.Spot shortstop = Visitors.SPOTS.get(3);
+
+		helper.startSequence()
+				.thenWaitUntil(() -> same(helper, Visitors.SPOTS.size(),
+						Visitors.at(level, corner).size(), "Visitors"))
+				.thenExecute(() -> Visitors.at(level, corner).get(3)
+						.snapTo(far.getX() + 0.5, far.getY(), far.getZ() + 0.5))
+				// Ten seconds: long enough to walk 14 blocks, too short to be put back.
+				.thenExecuteAfter(200, () -> {
+					double away = away(Visitors.at(level, corner).get(3), corner.offset(shortstop.at()));
+					helper.assertTrue(away <= shortstop.roam() + 3,
+							Component.literal("still " + away + " blocks from its spot"));
+				})
+				// One is killed: its place stays empty for the day.
+				.thenExecute(() -> Visitors.at(level, corner).get(4).kill(level))
+				.thenExecuteAfter(100, () -> same(helper, Visitors.SPOTS.size() - 1,
+						Visitors.at(level, corner).size(), "Visitors after a death"))
+				.thenExecute(() -> helper.setDayTime(12000))
+				.thenExecuteAfter(40, () -> same(helper, 0, tagged(level, corner), "Visitors at dusk"))
+				// What a crash would leave behind: a tagged villager nobody holds.
+				.thenExecute(() -> {
+					Villager stray = EntityType.VILLAGER.create(level, EntitySpawnReason.COMMAND);
+					stray.addTag(Visitors.TAG);
+					stray.snapTo(far.getX() + 0.5, far.getY(), far.getZ() + 0.5);
+					level.addFreshEntity(stray);
+				})
+				.thenExecuteAfter(5, () -> same(helper, 0, tagged(level, corner), "strays"))
+				.thenExecute(() -> helper.setDayTime(26000))
+				.thenWaitUntil(() -> same(helper, Visitors.SPOTS.size(),
+						Visitors.at(level, corner).size(), "Visitors the next morning"))
+				// Without its home plate it is not a field any more.
+				.thenExecute(() -> helper.setBlock(field(HOME), Blocks.AIR))
+				.thenExecuteAfter(40, () -> same(helper, 0, tagged(level, corner),
+						"Visitors on a removed field"))
+				.thenSucceed();
+	}
+
 	// ------------------------------------------------------------------ help
+
+	private static double away(Villager villager, BlockPos spot) {
+		return Math.max(Math.abs(villager.getX() - spot.getX() - 0.5),
+				Math.abs(villager.getZ() - spot.getZ() - 0.5));
+	}
+
+	private static int tagged(ServerLevel level, BlockPos corner) {
+		return level.getEntities((Entity) null, new AABB(corner).inflate(PLOT + 20),
+				Visitors::isVisitor).size();
+	}
 
 	private static void stamp(GameTestHelper helper) {
 		stamp(helper, Map.of());
 	}
 
 	private static void stamp(GameTestHelper helper, Map<String, Object> config) {
+		Visitors.reset();
 		ServerPlayer player = Scenes.setUp(helper, config);
 		for (int x = 0; x < PLOT; x++) {
 			for (int z = 0; z < PLOT; z++) {

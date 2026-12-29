@@ -1,6 +1,6 @@
 # Ballfield and Tourism
 
-**Status:** Phase 1a built; the rest proposed · **Requested by:** Dean · **Last updated:** 2026-12-29
+**Status:** Phase 1a built; Visitors prototyped; the rest proposed · **Requested by:** Dean · **Last updated:** 2026-12-29
 
 Working document. It is not in the mechanics index because
 `docs/mechanics/` describes the game's actual rules, and this is not one yet.
@@ -60,7 +60,7 @@ Two steps, and Phase 1 is not done until both are:
 
 - **1a, the field. Built.** A template named `ballfield`, placed with the existing
   operator command `/ifybi debug stamp ballfield`. No game rules change.
-- **1b, the villagers.** An `[Attraction]` sign marks the field as part of a
+- **1b, the villagers. Prototyped.** An `[Attraction]` sign marks the field as part of a
   town, and Visitors appear on it (R9). This is new mod behaviour.
 
 To see it, stand on flat, open ground and run the command as an operator. The
@@ -170,10 +170,33 @@ manage them:
 - A tag of their own, separate from the Puppet tag.
 - No bed, workstation, profession, breeding, or trading.
 - Sent back to their spot when they stray. Vanilla villagers have no simple
-  "stay here" setting, so this is the riskiest part and is **prototyped first**.
+  "stay here" setting, so this was the riskiest part and was prototyped first.
 - Removed at dusk, when the sign is removed, and when the town dissolves. Any
   left behind by a crash are cleared at the next dawn.
-- Harm to a Visitor has no effect on Residents or Safety in Phase 1.
+- Harm to a Visitor has no effect on Residents or Safety in Phase 1. One that is
+  killed leaves its place empty until the next morning.
+
+#### What the prototype found
+
+It works, in `ifybi.mod.visitor.Visitors`. A villager's search for a bed, a job,
+or a partner is a set of behaviours in its brain. Taking them all out and putting
+back only swimming, walking, and looking leaves a villager that goes where the
+mod sends it. No mixin was needed.
+
+- Eight Visitors stayed at their spots for a simulated two minutes, checked on
+  every tick, with a free bed and a free composter a few steps away. With the
+  vanilla behaviours left in, one claimed a bed or a job within a second.
+- One moved 14 blocks away walked back within ten seconds. One that cannot find
+  a way back is put back after about 15.
+- They come at 1,000 on the day clock and leave at 11,500, before monsters spawn.
+
+What the prototype does not do yet:
+
+- It only knows a field placed with the stamp command, and forgets it when the
+  server restarts. The `[Attraction]` sign and its saved Plot fix both.
+- Visitors appear and vanish on the spot. They do not walk in or out.
+- Any player can hurt them.
+- No one has watched them in a real client.
 
 ### Phase 1 is done when
 
@@ -397,3 +420,4 @@ agreement before it is built. No issue has been filed.
   Appeal added as Phase 2 with a capped bonus; income moved to Phase 3.
 - 2026-12-29: Phase 1a built and tested. The stand moved one block south to leave
   room at the counter. Other sports and upkeep added as later ideas.
+- 2026-12-29: Visitors prototyped on a stamped field, with findings.

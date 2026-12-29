@@ -5,6 +5,7 @@ import ifybi.mod.state.Towns;
 import ifybi.mod.ui.Lang;
 import ifybi.mod.ui.Templates;
 import ifybi.mod.ui.TownAccess.Outcome;
+import ifybi.mod.visitor.Visitors;
 import ifybi.mod.world.Founding;
 import ifybi.mod.world.PlotSigns;
 import ifybi.rules.claim.BorderCheck;
@@ -60,6 +61,9 @@ public final class Stamping {
 		BlockPos hall = find(level, origin, size);
 
 		if (hall == null) {
+			if (template.equals("ballfield")) {
+				Visitors.open(level, origin);
+			}
 			return Outcome.ok(Lang.text("ifybi.cmd.debug.stamped.blocksonly",
 					template, origin.getX(), origin.getY(), origin.getZ()));
 		}
