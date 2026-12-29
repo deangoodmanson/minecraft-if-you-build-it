@@ -69,12 +69,15 @@ grass replaces that ground. `tools/templates/make-ballfield.py` writes the templ
 that script and rerun it, never the `.snbt`. It also writes `site/ballfield.js`,
 the same field for the player guide, so the two cannot differ.
 
-![The field from behind home plate, with players in position and sugar cane past the outfield](images/ballfield-field.jpg)
+![The field in Minecraft, from behind home plate, with players in position and two people on the bleachers](images/ballfield-game.jpg)
+
+Taken in Minecraft in the first playtest, before its fixes. The catcher has drifted
+up to home plate, which no longer happens.
 
 ![The snack stand with its pitched roof and awning, the backstop, home plate, and the end of the bleachers](images/ballfield-stand.jpg)
 
-These pictures, and the plan below, come from the player guide's 3D model, which is
-built from the same data as the template. They are not taken in Minecraft, where
+The picture of the stand, and the plan below, come from the player guide's 3D model,
+which is built from the same data as the template. They are not taken in Minecraft, where
 the textures, light, and villagers look different.
 
 ### Size
@@ -209,8 +212,8 @@ mod sends it. No mixin was needed.
 - They come at 1,000 on the day clock and start for home at 11,500. Anyone still
   walking at 12,500 is removed, before monsters spawn near 13,000.
 
-Dean is playtesting them in a Java client. The walks in and out, base running, and
-frame rate have not been reported on yet.
+Dean is playtesting them in a Java client. Screenshots show the
+walks in and out working. Base running and frame rate have not been reported on yet.
 
 #### Coming and going
 
@@ -229,6 +232,10 @@ frame rate have not been reported on yet.
 - They vanish at once, wherever they are, when the field closes for any reason but
   the end of the day: a missing base, no sign, no town, a server stop, or a clock
   set to night.
+
+![Morning: four players just out of the cane](images/ballfield-morning.jpg)
+
+![End of the day: players walking back toward the cane](images/ballfield-evening.jpg)
 
 #### The look of a game
 
@@ -499,7 +506,8 @@ Settled on 2026-12-29:
 
 No decision is open for Phase 1. What is left is to check it:
 
-- Finish the playtest in a Java client, and replace the pictures here with screenshots.
+- Finish the playtest in a Java client, and replace the picture of the
+  stand with a screenshot.
 - Join through Geyser on Bedrock.
 - Stop the server fully with a marked field, start it again, and see that the
   field is still the town's.
