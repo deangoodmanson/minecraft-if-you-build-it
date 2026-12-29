@@ -3,887 +3,551 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>If You Build It</title>
+<title>If You Build It: the player guide</title>
+<meta name="description" content="A 3D, step-by-step guide to founding a town in If You Build It, with every requirement the Inspector checks.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath fill='%2317352b' d='M0 0h8v8H0z'/%3E%3Cpath fill='%23ffcf3f' d='M3 1h2v1h1v1h1v1H1V3h1V2h1z'/%3E%3Cpath fill='%23fbf9f2' d='M2 4h4v3H5V5H4v2H2z'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@500&display=swap">
-<style>
-  :root{
-    --bg:#f3f6f1;
-    --bg-alt:#e9eee6;
-    --card:#ffffff;
-    --text:#1b251f;
-    --text-dim:#5c6b62;
-    --border:#d3dbd3;
-    --accent:#2c7355;
-    --accent-ink:#ffffff;
-    --code-bg:#f6efd9;
-    --code-text:#6b4d10;
-    --fault:#b3261e;
-    --shadow: 0 1px 2px rgba(20,35,25,0.06), 0 6px 20px rgba(20,35,25,0.05);
-  }
-  @media (prefers-color-scheme: dark){
-    :root:not([data-theme="light"]){
-      --bg:#121a15;
-      --bg-alt:#18221c;
-      --card:#1c2721;
-      --text:#e6ede7;
-      --text-dim:#a3b2a8;
-      --border:#2b3a31;
-      --accent:#6fc79c;
-      --accent-ink:#0f1a13;
-      --code-bg:#2a2414;
-      --code-text:#e9c979;
-    --fault:#ff8a80;
-      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px rgba(0,0,0,0.35);
-    }
-  }
-  :root[data-theme="dark"]{
-    --bg:#121a15;
-    --bg-alt:#18221c;
-    --card:#1c2721;
-    --text:#e6ede7;
-    --text-dim:#a3b2a8;
-    --border:#2b3a31;
-    --accent:#6fc79c;
-    --accent-ink:#0f1a13;
-    --code-bg:#2a2414;
-    --code-text:#e9c979;
-    --fault:#ff8a80;
-    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px rgba(0,0,0,0.35);
-  }
-
-  *{ box-sizing:border-box; }
-  html{ scroll-behavior:smooth; }
-  body{
-    margin:0;
-    background:var(--bg);
-    color:var(--text);
-    font-family:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    line-height:1.55;
-    -webkit-font-smoothing:antialiased;
-  }
-  a{ color:var(--accent); }
-  .wrap{ max-width:780px; margin:0 auto; padding:0 24px; }
-
-  header.hero{
-    padding:64px 0 40px;
-    background:
-      radial-gradient(60% 90% at 80% -10%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%),
-      var(--bg);
-    border-bottom:1px solid var(--border);
-  }
-  .hero-top{ display:flex; align-items:center; gap:14px; margin-bottom:22px; }
-  .hero-icon{ flex:none; }
-  .eyebrow{
-    text-transform:uppercase;
-    letter-spacing:.14em;
-    font-size:12px;
-    font-weight:700;
-    color:var(--accent);
-  }
-  h1, h2, .step-card h3{
-    font-family:"Bricolage Grotesque","IBM Plex Sans",-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    text-wrap:balance;
-  }
-  h1{
-    font-size:clamp(34px, 6vw, 56px);
-    line-height:1.02;
-    margin:6px 0 16px;
-    letter-spacing:-0.02em;
-    font-weight:700;
-  }
-  .lede{
-    font-size:18px;
-    color:var(--text-dim);
-    max-width:60ch;
-    margin:0;
-  }
-  ul.why{
-    list-style:none;
-    margin:22px 0 0;
-    padding:0;
-    display:grid;
-    gap:10px;
-    max-width:64ch;
-  }
-  ul.why li{
-    font-size:15.5px;
-    color:var(--text);
-    padding-left:18px;
-    position:relative;
-  }
-  ul.why li::before{
-    content:"";
-    position:absolute;
-    left:0; top:0.55em;
-    width:8px; height:8px;
-    border-radius:50%;
-    background:var(--accent);
-  }
-  ul.why strong{ color:var(--accent); }
-  .theme-toggle{
-    position:fixed;
-    top:16px;
-    right:16px;
-    z-index:20;
-    width:38px;
-    height:38px;
-    border-radius:999px;
-    border:1px solid var(--border);
-    background:var(--card);
-    color:var(--text);
-    box-shadow:var(--shadow);
-    cursor:pointer;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    font-size:16px;
-  }
-
-  section{ padding:44px 0; }
-  h2{
-    font-size:24px;
-    margin:0 0 6px;
-    letter-spacing:-0.01em;
-  }
-  .section-kicker{
-    font-size:13px;
-    font-weight:700;
-    text-transform:uppercase;
-    letter-spacing:.1em;
-    color:var(--text-dim);
-    margin:0 0 4px;
-  }
-  .section-intro{
-    color:var(--text-dim);
-    max-width:64ch;
-    margin:0 0 28px;
-  }
-
-  /* Timeline */
-  ol.timeline{
-    list-style:none;
-    margin:0;
-    padding:0;
-    counter-reset:step;
-  }
-  .step{
-    position:relative;
-    display:grid;
-    grid-template-columns:44px 1fr;
-    gap:18px;
-    padding-bottom:34px;
-  }
-  .step:last-child{ padding-bottom:0; }
-  .step-num{
-    counter-increment:step;
-    width:36px;
-    height:36px;
-    border-radius:50%;
-    background:var(--accent);
-    color:var(--accent-ink);
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    font-weight:700;
-    font-size:15px;
-    position:relative;
-    z-index:1;
-  }
-  .step-num::before{ content: counter(step); }
-  .step:not(:last-child) .rail{
-    position:absolute;
-    left:17px;
-    top:36px;
-    bottom:-34px;
-    width:2px;
-    background:var(--border);
-  }
-  .step-card{
-    background:var(--card);
-    border:1px solid var(--border);
-    border-radius:12px;
-    padding:18px 20px 20px;
-    box-shadow:var(--shadow);
-  }
-  .step-card h3{
-    margin:0 0 8px;
-    font-size:17px;
-  }
-  .step-card p{
-    margin:0 0 10px;
-    font-size:15px;
-    color:var(--text);
-  }
-  .step-card p:last-of-type{ margin-bottom:0; }
-  .chips{
-    display:flex;
-    flex-wrap:wrap;
-    gap:8px;
-    margin-top:12px;
-  }
-  code.chip{
-    display:inline-block;
-    background:var(--code-bg);
-    color:var(--code-text);
-    border-radius:6px;
-    padding:4px 9px;
-    font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-    font-size:13px;
-    white-space:nowrap;
-  }
-
-  /* step figures */
-  figure.shot{
-    margin:0 0 14px;
-    border:1px solid var(--border);
-    border-radius:12px;
-    overflow:hidden;
-    background:var(--bg-alt);
-  }
-  figure.shot img{
-    display:block;
-    width:100%;
-    height:auto;
-    object-fit:contain;
-    background:var(--bg-alt);
-  }
-  figure.shot.pixelated img{ image-rendering:pixelated; image-rendering:crisp-edges; }
-  figure.shot figcaption{
-    padding:10px 14px;
-    font-size:13px;
-    color:var(--text-dim);
-    border-top:1px solid var(--border);
-  }
-  .shot-grid{
-    display:grid;
-    grid-template-columns:1fr 1fr;
-    gap:1px;
-    background:var(--border);
-  }
-  .shot-grid img{ width:100%; height:auto; display:block; }
-  .shot-grid svg{ width:100%; height:auto; display:block; background:var(--bg-alt); }
-  @media (max-width:560px){ .shot-grid{ grid-template-columns:1fr; } }
-  .marker-legend{
-    display:flex;
-    flex-wrap:wrap;
-    gap:6px 14px;
-    margin-top:6px;
-  }
-  .marker-chip{
-    display:inline-flex;
-    align-items:center;
-    gap:6px;
-    font-size:12.5px;
-    color:var(--text-dim);
-  }
-  .marker-chip .num{
-    display:inline-flex;
-    flex:none;
-    align-items:center;
-    justify-content:center;
-    width:18px;
-    height:18px;
-    border-radius:50%;
-    background:var(--accent);
-    color:var(--accent-ink);
-    font-size:11px;
-    font-weight:700;
-  }
-  .marker-chip code.chip{ padding:2px 7px; font-size:12px; }
-
-  /* tables */
-  .table-scroll{ overflow-x:auto; margin-top:12px; border:1px solid var(--border); border-radius:10px; }
-  table{
-    border-collapse:collapse;
-    width:100%;
-    font-size:13.5px;
-    min-width:480px;
-  }
-  th, td{
-    text-align:left;
-    padding:8px 12px;
-    border-bottom:1px solid var(--border);
-    white-space:nowrap;
-  }
-  thead th{
-    background:var(--bg-alt);
-    font-weight:700;
-    color:var(--text-dim);
-    font-size:12px;
-    text-transform:uppercase;
-    letter-spacing:.04em;
-  }
-  tbody tr:last-child td{ border-bottom:none; }
-
-  /* cheat sheet */
-  .cheatsheet .table-scroll{ background:var(--card); }
-  .cheatsheet td:first-child{ font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; color:var(--accent); }
-  table{ font-variant-numeric:tabular-nums; }
-  @media (prefers-reduced-motion: reduce){ html{ scroll-behavior:auto; } }
-  .theme-toggle:focus-visible, a:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
-
-  .tips{
-    background:var(--bg-alt);
-    border:1px solid var(--border);
-    border-radius:12px;
-    padding:18px 20px;
-    display:flex;
-    gap:14px;
-    align-items:flex-start;
-  }
-  .tips svg{ flex:none; margin-top:2px; }
-  .tips p{ margin:0; font-size:14.5px; color:var(--text); }
-  .tip-text{ display:flex; flex-direction:column; gap:9px; }
-  .tips strong{ color:var(--accent); }
-
-  /* An example report, typeset rather than screenshotted */
-  figure.report-card{
-    margin:14px 0 4px;
-    padding:16px 18px 14px;
-    border:1px solid var(--border);
-    border-radius:12px;
-    background:var(--bg-alt);
-  }
-  figure.report-card .report-title{
-    font-weight:600;
-    text-align:center;
-    margin-bottom:10px;
-  }
-  figure.report-card p{
-    margin:0 0 4px;
-    text-align:center;
-    font-size:14.5px;
-  }
-  figure.report-card p.fault{ color:var(--fault); }
-  figure.report-card figcaption{
-    margin-top:12px;
-    font-size:13.5px;
-    color:var(--text-dim);
-    text-align:left;
-  }
-
-  footer{
-    padding:32px 0 60px;
-    color:var(--text-dim);
-    font-size:13px;
-    border-top:1px solid var(--border);
-  }
-</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+15&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="guide.css">
 </head>
 <body>
+<div id="world" aria-hidden="true"></div>
+<div id="pins" aria-hidden="true"></div>
 
-<button class="theme-toggle" id="themeToggle" aria-label="Toggle color theme" title="Toggle color theme">◐</button>
-
-<header class="hero">
-  <div class="wrap">
-    <div class="hero-top">
-      <svg class="hero-icon" width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <path d="M4 30 L4 20 L11 14 L18 20 L18 30 Z" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>
-        <path d="M17 30 L17 16 L26 8 L35 16 L35 30 Z" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>
-        <rect x="23" y="21" width="6" height="9" stroke="var(--accent)" stroke-width="2"/>
-        <line x1="2" y1="30" x2="37" y2="30" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>
-      </svg>
-      <span class="eyebrow">Player guide</span>
-    </div>
-    <h1>If You Build It</h1>
-    <p class="lede">
-      If You Build It turns your Minecraft base into a town. Build houses and workplaces,
-      and villager Households move in, rent your houses, and work your jobs. It runs
-      entirely on the server: you need nothing installed, and Bedrock players are
-      welcome through Geyser.
-    </p>
-    <ul class="why">
-      <li><strong>Earn rent.</strong> Every tenant pays weekly rent in diamonds into your
-      Treasury. Better-built houses earn more, and an appealing one earns a premium.</li>
-      <li><strong>Turn diamonds into resources.</strong> At Village, open an Ore Mine and
-      pay workers a wage: they dig iron, coal, or stone from the real ground and fill
-      your Output chest, day after day.</li>
-      <li><strong>Grow the town.</strong> Keep it fed, safe, and connected by road, and an
-      Inspector, an Agent, and a monthly Reviewer score it. A good Score unlocks the next
-      Tier: more residents, more jobs, more mines.</li>
-    </ul>
-  </div>
+<header id="side">
+  <div class="brand"><a href="#start">If You Build It</a><button id="menu" type="button" aria-expanded="false" aria-controls="toc">All steps</button></div>
+  <nav id="toc" aria-label="Steps"></nav>
 </header>
 
-<main class="wrap">
-  <section class="steps">
-    <p class="section-kicker">Playing it</p>
-    <h2>Your first town, step by step</h2>
-    <p class="section-intro">Roughly what a founder does, in order. Every sign is placed
-    standing, adjacent to the door or container it marks.</p>
+<main id="panel">
+<div id="slides">
 
-    <ol class="timeline">
+<section id="start" data-part="Before you start" data-title="What you are building">
+  <h2>Turn your base into a living town</h2>
+  <p>Build houses and workplaces that pass inspection. Villagers move in, take jobs, and pay you rent in diamonds every week.</p>
+  <p>This guide builds one town from bare ground, first to a Village, then a Town, then a City. Every step lists exactly what the game checks.</p>
+  <ol class="flow">
+    <li><b>Close off some land</b> and place a Charter in it.</li>
+    <li><b>Build a House and a farm</b>, joined by a lit road.</li>
+    <li><b>Pass inspection</b>, set a rent, and wait for tenants.</li>
+    <li><b>Keep everyone fed and safe</b>, then grow into a Village, a Town and a City.</li>
+  </ol>
+  <p class="tip">Drag the scene to look around. Use Next, or the arrow keys, to move on. You need no mods to play, and Bedrock players can join if the server supports it.</p>
+</section>
 
-      <li class="step">
-        <div><div class="step-num"></div><div class="rail"></div></div>
-        <div class="step-card">
-          <h3>Found the town with the Charter</h3>
-          <figure class="shot pixelated">
-            <img src="images/crafting-charter.png" width="574" height="368" loading="lazy"
-                 alt="A crafting grid with a lectern, a written book, and a banner, an arrow, and the resulting Charter: a lectern with a small book on it.">
-            <figcaption>Craft the Charter from a lectern, a written book, and a banner —
-            shapeless, so they can sit in any three cells.</figcaption>
-          </figure>
-          <p>Seal off an area first. Walls, fences and hedges count, and so does terrain:
-          a cliff, a plateau rim, any climb or drop of two blocks, water two deep, lava.
-          One-deep water is waded and one-block steps are open ground, so neither seals.
-          Right-click the Charter item in your hand to survey the ground; if there's a
-          gap, it tells you exactly where. Once the area is sealed, right-click a block to
-          place the Charter: it becomes your Town Hall, and the sealed area becomes your
-          town's Claim. The book's title becomes the town's name, and the banner becomes
-          its emblem.</p>
-          <p>The survey looks as far out as it needs to, so a town can spread whichever
-          way the ground allows — up its valley, around its hill — as long as the Claim
-          stays under its Tier's cap. It does not have to be a tidy square around the
-          Charter.</p>
-          <figure class="shot">
-            <div class="shot-grid">
-              <img src="images/border-open.png" width="900" height="498" loading="lazy"
-                   alt="A fenced pad with one gap left in the fence line.">
-              <img src="images/border-sealed.png" width="900" height="498" loading="lazy"
-                   alt="The same pad with the fence sealed and the Charter lectern standing on a short gravel street inside it.">
-            </div>
-            <figcaption>The survey names the gap (left); place the Charter once the Border
-            is sealed (right).</figcaption>
-          </figure>
-          <p><strong>Leave the ways in, then flag them.</strong> A gate or a door is a
-          passage for anyone, shut or open — a player walks through it, so the survey
-          does too. What marks a way in as yours is a <strong>flag</strong>: a banner
-          carrying the town's emblem, stood on the gatepost, on the wall top beside a
-          door, or right in the gap of a road. A flag line runs through it from one thing
-          a walker cannot cross to another — post to post, wall to cliff — up to 9 blocks
-          each way, and every column between counts as Border. A horse walks the road as
-          before; the Border stops at the flags.</p>
-          <figure class="shot">
-            <div class="shot-grid">
-              <svg viewBox="0 0 300 240" role="img"
-                   aria-label="Looking down on a fence with a gate and no flag: a walker comes straight through the gate into town.">
-                <defs>
-                  <marker id="arrowOpen" viewBox="0 0 10 10" refX="8" refY="5"
-                          markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-                    <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
-                  </marker>
-                </defs>
-                <text x="20" y="22" font-size="12" font-weight="600" letter-spacing="0.08em"
-                      fill="currentColor">NO FLAG</text>
-                <text x="20" y="48" font-size="11.5" fill="currentColor" opacity="0.6">Outside</text>
-                <g stroke="currentColor" stroke-width="2" fill="none">
-                  <line x1="20" y1="120" x2="120" y2="120"/>
-                  <line x1="200" y1="120" x2="260" y2="120"/>
-                </g>
-                <g fill="currentColor">
-                  <rect x="17" y="114" width="6" height="12"/>
-                  <rect x="37" y="114" width="6" height="12"/>
-                  <rect x="57" y="114" width="6" height="12"/>
-                  <rect x="77" y="114" width="6" height="12"/>
-                  <rect x="97" y="114" width="6" height="12"/>
-                  <rect x="117" y="114" width="6" height="12"/>
-                  <rect x="197" y="114" width="6" height="12"/>
-                  <rect x="217" y="114" width="6" height="12"/>
-                  <rect x="237" y="114" width="6" height="12"/>
-                  <rect x="257" y="114" width="6" height="12"/>
-                </g>
-                <line x1="130" y1="120" x2="190" y2="120" stroke="currentColor"
-                      stroke-width="2" stroke-dasharray="4 5" opacity="0.5" fill="none"/>
-                <line x1="160" y1="62" x2="160" y2="196" stroke="currentColor"
-                      stroke-width="2" fill="none" marker-end="url(#arrowOpen)"/>
-                <text x="146" y="80" font-size="11.5" text-anchor="end"
-                      fill="currentColor">a walker comes in</text>
-                <text x="20" y="214" font-size="11.5" fill="currentColor" opacity="0.6">Town</text>
-              </svg>
-              <svg viewBox="0 0 300 240" role="img"
-                   aria-label="The same fence with the town's banner on the gatepost: a flag line spans the gap from post to post, and the walker is stopped at it.">
-                <defs>
-                  <marker id="arrowFlag" viewBox="0 0 10 10" refX="8" refY="5"
-                          markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-                    <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
-                  </marker>
-                </defs>
-                <text x="20" y="22" font-size="12" font-weight="600" letter-spacing="0.08em"
-                      fill="currentColor">FLAG ON THE GATEPOST</text>
-                <text x="20" y="48" font-size="11.5" fill="currentColor" opacity="0.6">Outside</text>
-                <g stroke="currentColor" stroke-width="2" fill="none">
-                  <line x1="20" y1="120" x2="120" y2="120"/>
-                  <line x1="200" y1="120" x2="260" y2="120"/>
-                </g>
-                <g fill="currentColor">
-                  <rect x="17" y="114" width="6" height="12"/>
-                  <rect x="37" y="114" width="6" height="12"/>
-                  <rect x="57" y="114" width="6" height="12"/>
-                  <rect x="77" y="114" width="6" height="12"/>
-                  <rect x="97" y="114" width="6" height="12"/>
-                  <rect x="117" y="114" width="6" height="12"/>
-                  <rect x="197" y="114" width="6" height="12"/>
-                  <rect x="217" y="114" width="6" height="12"/>
-                  <rect x="237" y="114" width="6" height="12"/>
-                  <rect x="257" y="114" width="6" height="12"/>
-                </g>
-                <line x1="120" y1="120" x2="200" y2="120" stroke="var(--accent)"
-                      stroke-width="6" fill="none"/>
-                <line x1="120" y1="118" x2="120" y2="74" stroke="currentColor"
-                      stroke-width="2" fill="none"/>
-                <rect x="120" y="74" width="26" height="18" fill="var(--accent)"/>
-                <text x="133" y="62" font-size="11.5" text-anchor="middle"
-                      fill="currentColor">your emblem</text>
-                <line x1="190" y1="76" x2="190" y2="110" stroke="currentColor"
-                      stroke-width="2" fill="none" marker-end="url(#arrowFlag)"/>
-                <text x="200" y="92" font-size="11.5" fill="currentColor">stopped</text>
-                <text x="160" y="146" font-size="11.5" text-anchor="middle"
-                      fill="var(--accent)">flag line — Border, up to 9 blocks</text>
-                <text x="20" y="214" font-size="11.5" fill="currentColor" opacity="0.6">Town</text>
-              </svg>
-            <figcaption>Looking down on the fence line. Without a flag the gate is just a
-            way in (left); the flag on its post draws Border from one post to the other,
-            gate and all (right).</figcaption>
-          </figure>
-          <p>Paint a pattern onto your banner at a loom <em>before</em> you craft the
-          Charter: the emblem is the banner's colour <em>and</em> its pattern, so a plain
-          one means any banner of that colour — anyone's — closes your gaps too.
-          <code>/town banner</code> hands you another copy of the emblem whenever you
-          need one, and <code>/town scan</code> paints the whole Border for 30 seconds:
-          gold for the Claim, white for your flag lines, red for a gap, and orange for
-          the way a walker got in.</p>
-          <div class="chips">
-            <code class="chip">survey: "Open at 120, -35"</code>
-            <code class="chip">/town banner</code>
-            <code class="chip">/town scan</code>
-          </div>
-        </div>
-      </li>
+<section id="pack" data-part="Before you start" data-title="What to gather">
+  <h2>Gather these first</h2>
+  <p>Enough for one town centre, one House and one farm. Tick things off as you go; this page remembers.</p>
+  <ul class="reqs plain">
+    <li><b>For the Charter</b><span>1 lectern, 1 banner, and 1 signed book whose title is your town's name.</span></li>
+    <li><b>For your gateway</b><span>1 more banner, identical to the first. Same colour and same pattern.</span></li>
+    <li><b>For the edge</b><span>Fences or walls for every side that a cliff or deep water doesn't already close.</span></li>
+    <li><b>Containers and signs</b><span>2 barrels or chests, and about 6 signs.</span></li>
+    <li><b>For the House</b><span>A door, at least 1 bed, and torches or lanterns.</span></li>
+    <li><b>For the farm</b><span>A composter, 2 doors, a water bucket, a hoe, and at least 32 seeds.</span></li>
+    <li><b>For roads</b><span>Gravel, cobblestone or stone bricks, with matching slabs or stairs for slopes.</span></li>
+  </ul>
+</section>
 
-      <li class="step">
-        <div><div class="step-num"></div><div class="rail"></div></div>
-        <div class="step-card">
-          <h3>Mark the Treasury, Granary, and Notice Board</h3>
-          <figure class="shot">
-            <img src="images/containers.png" width="900" height="504" loading="lazy"
-                 alt="A lectern beside a Treasury barrel and a Granary barrel, each with a standing sign, and a Notice sign on a post. Signs render blank; the numbers mark which is which.">
-            <figcaption>Signs are blank boards in-world too until you read them.
-            <span class="marker-legend">
-              <span class="marker-chip"><span class="num">1</span> <code class="chip">[Treasury]</code></span>
-              <span class="marker-chip"><span class="num">2</span> <code class="chip">[Granary]</code></span>
-              <span class="marker-chip"><span class="num">3</span> <code class="chip">[Notice]</code></span>
-            </span>
-            </figcaption>
-          </figure>
-          <p>Every town needs exactly one Treasury and one Granary. Sign a chest, barrel,
-          or shulker box for the Treasury, and a chest or barrel for the Granary — a sign
-          can't sit directly on a chest, so place it beside one instead. A Notice Board
-          is optional; it shows the same summary as <code>/town status</code> and later
-          carries the Reviewer's maps.</p>
-          <div class="chips">
-            <code class="chip">[Treasury]</code>
-            <code class="chip">[Granary]</code>
-            <code class="chip">[Notice]</code>
-          </div>
-        </div>
-      </li>
+<section id="border" data-part="Found the town" data-title="Close the Border">
+  <h2>Close off your land</h2>
+  <p>Picture a player who can walk and jump but can't break blocks or climb a fence. If they can get in from outside, your Border is open.</p>
+  <ol class="reqs">
+    <li data-at="46,1.4,20" data-see="46,1,12,1,1,14"><b>Fences and walls close a side</b><span>One block high is enough. Glass panes and iron bars work too.</span></li>
+    <li data-at="14,2.6,6" data-see="8,1,6,14,3,1"><b>So does a climb or drop of 2 blocks</b><span>Cliffs count. Ordinary full blocks must be stacked at least 2 high, because a player can jump 1.</span></li>
+    <li data-at="4,0.6,20" data-see="3,0,12,3,1,14"><b>So does water 2 blocks deep, or lava</b><span>Water 1 block deep doesn't count, because players wade through it.</span></li>
+    <li data-at="46,1.4,36" data-see="46,1,36"><b>Fill the corners</b><span>A missing corner post is a gap. Players slip through diagonally.</span></li>
+    <li><b>Stay under 6,400 blocks of area</b><span>That is an 80 by 80 square, in any shape you like.</span><q>Too large: 24,000 columns, Hamlet allows 6,400</q></li>
+  </ol>
+  <p class="tip"><b>These don't close a gap:</b> trees, leaves, 1-block steps, and a gate or door on its own.</p>
+  <div class="oops"></div>
+</section>
 
-      <li class="step">
-        <div><div class="step-num"></div><div class="rail"></div></div>
-        <div class="step-card">
-          <h3>Build a House, sign it, and request inspection</h3>
-          <figure class="shot">
-            <div class="shot-grid">
-              <img src="images/house.png" width="900" height="616" loading="lazy"
-                   alt="A 7x7 stone-brick House with its door and a standing [House] sign beside it, marked 1.">
-              <img src="images/house-inside.png" width="900" height="572" loading="lazy"
-                   alt="The same House with its roof removed, showing the bed, the floor, and the lanterns inside.">
-            </div>
-            <figcaption>
-            <span class="marker-legend">
-              <span class="marker-chip"><span class="num">1</span> <code class="chip">[House]</code></span>
-              <span class="marker-chip">a bed</span>
-              <span class="marker-chip">12+ floor blocks</span>
-              <span class="marker-chip">2 blocks of headroom</span>
-              <span class="marker-chip">light 8 or more</span>
-              <span class="marker-chip">a roof</span>
-            </span>
-            </figcaption>
-          </figure>
-          <p>A House is one dwelling — a street house, a row house, or one apartment
-          unit — with a bed, a roof, twelve or more floor blocks, two blocks of headroom
-          overhead, and light level 8 or higher everywhere inside. Sign the entry door
-          <code>[House]</code>, then right-click the sign or run <code>/town inspect</code>
-          to queue it. The Inspector arrives at the next dawn, checks the building against
-          a fixed list, and hands you a written report naming every fault.</p>
-          <figure class="report-card" aria-label="An example Inspector's report">
-            <div class="report-title">Inspector's report — 12 Mill Lane</div>
-            <p>Day 15: failed. Not certified.</p>
-            <p>Faults found:</p>
-            <p class="fault">- Dark at 118, 65, -36</p>
-            <p class="fault">- No road within 32 blocks of the door</p>
-            <figcaption>What a report looks like, with real fault wording: each fault names
-            the rule and the block position, so you know where to go. Fix them, ask again,
-            and a passed report reads "Certified as a House at Grade 2, 4 beds" with the
-            rent range.</figcaption>
-          </figure>
-          <div class="chips">
-            <code class="chip">[House]</code>
-            <code class="chip">/town inspect</code>
-          </div>
-        </div>
-      </li>
+<section id="flag" data-part="Found the town" data-title="Flag the gateway">
+  <h2>Put a flag on every way in</h2>
+  <p>Anyone can walk through a gate or a door, even a closed one. A flag, which is a banner matching your town's, tells the game that this gateway is yours and closes it.</p>
+  <ol class="reqs">
+    <li data-at="24,3,36" data-see="24,2,36,1,2,1"><b>Stand the banner on the gatepost</b><span>On top of the wall beside a door also works, or in the gap itself. A banner hung on the wall's face doesn't.</span></li>
+    <li data-at="26,1.3,36" data-see="25,1,36,3,1,1"><b>There must be something solid on both sides</b><span>The flag closes a straight line from one post, wall or cliff to the next, up to 9 blocks each way from the banner.</span></li>
+    <li><b>The banner must match exactly</b><span>Same colour and same pattern as the one in your Charter. Once the town exists, <code>/town banner</code> gives you a copy.</span></li>
+  </ol>
+  <p class="tip">Add a pattern at a loom <b>before</b> crafting the Charter. With a plain banner, anyone's banner of that colour closes your gaps too.</p>
+  <div class="oops"></div>
+</section>
 
-      <li class="step">
-        <div><div class="step-num"></div><div class="rail"></div></div>
-        <div class="step-card">
-          <h3>Wait for the Agent, then set a price</h3>
-          <figure class="shot">
-            <img src="images/rent.png" width="864" height="490" loading="lazy"
-                 alt="The rent slider screen, showing the House's Grade, Appeal, current price, and range.">
-            <figcaption>The rent slider, opened from the Plot screen or
-            <code class="chip">/town rent</code>.</figcaption>
-          </figure>
-          <p>Once a House is certified, the Inspector gives it a rent range; price it
-          anywhere inside that range with <code>/town rent</code>. About a week after
-          certification the Agent appraises the House and can stretch the top of that
-          range up to a quarter higher for a good-looking build. Nobody can move in until
-          the Agent has visited — so price it, and the Lease can open the same dawn the
-          appraisal lands.</p>
-          <div class="chips">
-            <code class="chip">/town rent &lt;plot&gt; &lt;price&gt;</code>
-          </div>
-        </div>
-      </li>
+<section id="charter" data-part="Found the town" data-title="Place the Charter">
+  <h2>Craft and place the Charter</h2>
+  <p>The Charter is a special lectern. It becomes your Town Hall, and the closed-off land around it becomes your town.</p>
+  <ol class="reqs">
+    <li><b>Craft a lectern, a signed book and a banner together</b><span>Any arrangement works. The book's title becomes the town's name and the banner becomes its emblem.</span></li>
+    <li><b>Test your Border first</b><span>Hold the Charter and right-click the air. It says the land is sealed, or where the first gap is.</span><q>Open at 46, 27</q></li>
+    <li data-at="26,2,18" data-see="26,1,18"><b>Right-click a block to place it</b><span>Pick a spot near the middle. Roads must reach within 8 blocks of it.</span></li>
+    <li><b>You can found only one town</b><span>You can still help run others. The land can't overlap another town's.</span></li>
+  </ol>
+  <p class="tip">Can't find a gap? After founding, <code>/town scan</code> colours the Border for 30 seconds: gold is your land, white is a flag, red is the gap, and orange is the way in.</p>
+</section>
 
-      <li class="step">
-        <div><div class="step-num"></div><div class="rail"></div></div>
-        <div class="step-card">
-          <h3>Build a road to spawn and a Workplace</h3>
-          <figure class="shot">
-            <img src="images/road.png" width="900" height="501" loading="lazy"
-                 alt="A road of road-palette block, with a slab step and a stair step, lit by lanterns on posts, running from a lectern street to a fence gate.">
-            <figcaption>Slabs and stairs only — no full-block steps — lit, and reaching
-            the Town Hall.</figcaption>
-          </figure>
-          <p>Households need a Job as much as a bed. Build a Workplace — the Job's
-          workstation inside a proper building, plus a yard or work area outside for
-          farmers, butchers, and shepherds — sign it, and get it certified like a House.
-          Roads must be walkable without jumping (slabs and stairs, no full-block steps),
-          lit to 8 or higher, reach your Town Hall, and link on to spawn or another
-          connected town — that link is also what lets your town promote later.</p>
-          <figure class="shot">
-            <img src="images/workplace.png" width="900" height="494" loading="lazy"
-                 alt="A Farmer barn with a hydrated farmland yard and a standing [Work] farmer sign beside its door, marked 1.">
-            <figcaption>
-            <span class="marker-legend">
-              <span class="marker-chip"><span class="num">1</span> <code class="chip">[Work] farmer</code></span>
-              <span class="marker-chip">the workstation inside</span>
-              <span class="marker-chip">a fenced yard sharing the building's own wall</span>
-            </span>
-            </figcaption>
-          </figure>
-          <div class="chips">
-            <code class="chip">[Work] &lt;job&gt;</code>
-          </div>
-        </div>
-      </li>
+<section id="stores" data-part="Found the town" data-title="Mark the chests">
+  <h2>Mark the Treasury and the Granary</h2>
+  <p>Rent arrives in one container and residents eat from the other. The town needs exactly one of each.</p>
+  <ol class="reqs">
+    <li data-at="23,2,16" data-see="23,1,16,1,1,2"><b>Treasury</b><span>A chest, barrel or shulker box with a sign beside it. Write <code>[Treasury]</code> on the first line.</span></li>
+    <li data-at="29,2,16" data-see="29,1,16,1,1,2"><b>Granary</b><span>A chest or barrel with a sign beside it that says <code>[Granary]</code>.</span></li>
+    <li data-at="28,2,19" data-see="28,1,19"><b>Notice Board, if you want one</b><span>A sign on any block that says <code>[Notice]</code>. It shows how the town is doing.</span></li>
+    <li><b>Keep them inside the Border</b></li>
+  </ol>
+  <p class="tip">Type the square brackets. If a sign goes blank after you place it, the game refused it, and the reason is in chat.</p>
+</section>
 
-      <li class="step">
-        <div><div class="step-num"></div><div class="rail"></div></div>
-        <div class="step-card">
-          <h3>Keep the town fed and safe</h3>
-          <p>Any food item in the Granary counts at its ordinary hunger value; Residents
-          eat from it every dawn and a Household leaves if it goes hungry three days
-          running. Safety comes from lighting, walls, and keeping hostile mobs out. Let
-          either need stay in the red for seven days straight and the whole town enters
-          distress: rent maximums fall to Hamlet levels until it recovers.</p>
-          <div class="chips">
-            <code class="chip">/town status</code>
-          </div>
-        </div>
-      </li>
+<section id="house" data-part="Build a House" data-title="Walls, roof and door">
+  <h2>Build the shell</h2>
+  <p>The Inspector fills the inside of the house like water. If the water would leak out anywhere, the house isn't closed.</p>
+  <ol class="reqs">
+    <li data-at="15,3.2,18" data-see="12,1,12,7,3,7"><b>No holes in the walls or roof</b><span>Look at corners, and at where the roof meets the walls.</span><q>Not enclosed: opening at 16, 1, 14</q></li>
+    <li data-at="15,6.8,15" data-see="12,4,12,7,4,7"><b>A real roof</b><span>Leaves don't count, because the sky shows through them.</span><q>Sky visible at 15, 1, 15</q></li>
+    <li data-at="15,1.6,18.5" data-see="15,1,18,1,2,1"><b>A door</b><span>It can be open or closed. Trapdoors count as well.</span></li>
+    <li><b>Room to stand</b><span>2 blocks of air above every bit of floor.</span><q>Headroom under 2 at 15, 1, 15</q></li>
+    <li><b>Not too big</b><span>Under 4,096 blocks of space inside.</span></li>
+  </ol>
+  <p class="tip">Unsigned back doors need open sky within 3 blocks straight outside them. Under a deeper porch, the game takes the door for an inside door and leaks out through it.</p>
+  <div class="oops"></div>
+</section>
 
-      <li class="step">
-        <div><div class="step-num"></div><div class="rail"></div></div>
-        <div class="step-card">
-          <h3>Read the Review and the Notice Board maps</h3>
-          <p>About once a month, if the town changed, the Reviewer visits and scores five
-          dimensions — Safety, Roads, Housing, Work, and Beauty — then writes a Review
-          naming the three weakest things to fix. Run <code>/town review</code> to read
-          it, and check the item frames around the Notice Board for the overhead map and
-          its section-by-section notes.</p>
-          <div class="chips">
-            <code class="chip">/town review</code>
-          </div>
-        </div>
-      </li>
+<section id="inside" data-part="Build a House" data-title="Bed, floor and light">
+  <h2>Fit out the inside</h2>
+  <p>We've lifted the roof off. The numbers on the floor are light levels at night, and every one has to be 8 or more.</p>
+  <ol class="reqs">
+    <li data-at="13,1.4,13.5" data-see="13,1,13,1,1,2"><b>At least 1 bed</b><span>One bed for each person. A couple needs 2.</span><q>No bed</q></li>
+    <li data-at="15,1,14" data-see="13,1,15,5,1,3"><b>At least 12 open floor blocks</b><span>Blocks with furniture on them don't count. Each bed also needs 6 floor blocks before it adds a place.</span><q>Too small: 12 floor blocks required</q></li>
+    <li data-at="17,2.5,16" data-see="17,2,16"><b>Light 8 or more on every floor block</b><span>A torch gives 14 and loses 1 for each block of distance, so it covers 6 blocks. Don't forget corners. Daylight doesn't count.</span><q>Dark at 16, 1, 13</q></li>
+  </ol>
+  <div class="oops"></div>
+</section>
 
-      <li class="step">
-        <div><div class="step-num"></div><div class="rail"></div></div>
-        <div class="step-card">
-          <h3>Grow through the Tiers</h3>
-          <p>Run <code>/town promote</code> to see the next Tier's requirements — enough
-          Residents, certified Workplaces, a lit and connected road network, a minimum
-          Score, and that road link to spawn — each marked met or unmet. Once the
-          deterministic ones pass, <code>/town promote apply</code> requests a Reviewer
-          visit within a day; on a pass the charter fee is paid from the Treasury and
-          your town's caps grow. Tiers are never lost — neglect leads to distress, not
-          demotion.</p>
-          <div class="chips">
-            <code class="chip">/town promote</code>
-            <code class="chip">/town promote apply</code>
-          </div>
-          <div class="table-scroll">
-            <table>
-              <thead><tr><th>Tier</th><th>Claim cap</th><th>Buildings</th><th>Residents</th><th>Max Grade</th><th>Unlocks</th></tr></thead>
-              <tbody>
-                <tr><td>Hamlet</td><td>6,400 cols</td><td>8</td><td>6</td><td>3</td><td>—</td></tr>
-                <tr><td>Village</td><td>20,000 cols</td><td>16</td><td>16</td><td>4</td><td>Ore Mines, Teacher</td></tr>
-                <tr><td>Town</td><td>44,000 cols</td><td>40</td><td>40</td><td>5</td><td>Smith (needs an iron Mine)</td></tr>
-                <tr><td>City</td><td>92,000 cols</td><td>100</td><td>100</td><td>5</td><td>Scholar</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <div class="table-scroll">
-            <table>
-              <thead><tr><th>To reach</th><th>Residents</th><th>Basics green</th><th>Workplaces</th><th>Roads</th><th>Road link</th><th>Score</th><th>Fee</th></tr></thead>
-              <tbody>
-                <tr><td>Village</td><td>5</td><td>7 days</td><td>3, 2 job types</td><td>100% connected</td><td>Connected</td><td>40</td><td>9 diamonds + 16 lanterns</td></tr>
-                <tr><td>Town</td><td>14</td><td>14 days</td><td>6, 3 job types</td><td>100% conn., 80% lit</td><td>Connected</td><td>55</td><td>29 diamonds + 64 glass</td></tr>
-                <tr><td>City</td><td>35</td><td>14 days</td><td>12, 5 job types</td><td>100% conn., 90% lit, 60% wide</td><td>Connected</td><td>70</td><td>94 diamonds + 1 beacon</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </li>
+<section id="sign" data-part="Build a House" data-title="The sign">
+  <h2>Put the sign in the right spot</h2>
+  <p>This catches a lot of people. The sign has to <b>touch the door</b>, and a sign on the wall next to a door usually doesn't.</p>
+  <ol class="reqs">
+    <li data-at="15,1.8,19" data-see="15,1,19"><b>Stand it directly in front of the door</b><span>People walk straight through signs, so it won't block the way.</span></li>
+    <li><b>Or hang it just above the door</b><span>On the block right over the door, facing out. This house can't, because its roof hangs over that spot.</span></li>
+    <li><b>First line: <code>[House]</code></b><span>Use the next line for a name, such as <code>1 Mill Lane</code>.</span><q>No door beside this sign; a [House] sign marks a dwelling's entry door</q></li>
+    <li><b>One sign for each front door</b><span>In an apartment block, every flat needs its own.</span><q>Opens onto shared space at 18, 1, 24; sign every door of the unit</q></li>
+  </ol>
+</section>
 
-      <li class="step">
-        <div><div class="step-num"></div></div>
-        <div class="step-card">
-          <h3>At Village, add a School and a Mine</h3>
-          <figure class="shot">
-            <img src="images/school-mine.png" width="900" height="553" loading="lazy"
-                 alt="A School building beside a Mine building, each with its own door sign.">
-            <figcaption>
-            <span class="marker-legend">
-              <span class="marker-chip"><code class="chip">[School]</code></span>
-              <span class="marker-chip"><code class="chip">[Mine] iron</code></span>
-            </span>
-            </figcaption>
-          </figure>
-          <figure class="shot">
-            <img src="images/shaft.png" width="766" height="784" loading="lazy"
-                 alt="A slab-and-stair shaft descending eight levels through stone, cut away on two faces so every step is visible, lit by lanterns set into the wall.">
-            <figcaption>
-            <span class="marker-legend">
-              <span class="marker-chip">the shaft is a road: slabs and stairs down, lit</span>
-            </span>
-            </figcaption>
-          </figure>
-          <p>Village unlocks two new Workplaces. A <code>[School]</code> sign is the
-          Teacher's Workplace — every Teacher on staff opens five School places, which is
-          what lets families with children move in at all. A <code>[Mine]</code> sign at
-          a shaft mouth opens an Ore Mine, the only place your town spends its currency:
-          you pay Residents a wage to dig one ore or stone and deliver it to the Output
-          chest. A Hamlet may not run a Mine; a Village may run one, growing with Tier.</p>
-          <div class="chips">
-            <code class="chip">[School]</code>
-            <code class="chip">[Mine] &lt;product&gt;</code>
-          </div>
-        </div>
-      </li>
+<section id="road" data-part="Build a House" data-title="A road to the door">
+  <h2>Join it to the Town Hall by road</h2>
+  <p>Residents walk to work, so the road has to be real: the right blocks, no jumps, and lit all the way.</p>
+  <ol class="reqs">
+    <li data-at="15,0.7,20" data-see="15,0,19,1,1,2"><b>Road within 32 steps of the door</b><span>The path from door to road needs light 8 or more, with no jumps.</span><q>No road within 32 blocks of the door</q></li>
+    <li data-at="21,0.7,21.5" data-see="16,0,21,10,1,2"><b>Use road blocks</b><span>Gravel, dirt path, cobblestone, stone bricks, bricks, concrete, polished stone or packed mud, and their slabs and stairs. <b>Plain stone doesn't count.</b></span></li>
+    <li data-at="26,1.9,18" data-see="23,0,15,7,1,6"><b>Reach within 8 blocks of the Town Hall</b><span>It must be one unbroken road from the building.</span></li>
+    <li data-at="19,2.4,20" data-see="19,1,20,1,2,1"><b>Light it from the side</b><span>A lamp post standing on the road blocks it. Put posts next to the road.</span><q>Dark hallway at 15, 1, 20</q></li>
+  </ol>
+  <p class="tip">Going uphill? Use a slab or a stair at every rise. A full-block step cuts the road in two.</p>
+</section>
 
-    </ol>
-  </section>
+<section id="inspect" data-part="Get it approved" data-title="Call the Inspector">
+  <h2>Ask for an inspection</h2>
+  <p>Nothing counts until the Inspector has passed it. It's free, and you can retry as often as once a day.</p>
+  <ol class="reqs">
+    <li data-at="15,1.8,19" data-see="15,1,19"><b>Right-click the sign</b><span>Or type <code>/town inspect</code>.</span></li>
+    <li><b>Wait for the next dawn</b><span>The Inspector visits every building you asked for.</span></li>
+    <li><b>Read the report</b><span>You get a book listing everything wrong, with coordinates.</span></li>
+    <li><b>Fix it and ask again</b><span>You can ask once per building per day.</span></li>
+  </ol>
+  <figure class="book"><b>1 Mill Lane</b>Day 15: failed. Not certified.<br><br>Faults found:<br><i>- Dark at 16, 1, 13</i><figcaption>The three numbers are x, y and z. Press F3 to see your own.</figcaption></figure>
+  <p class="tip"><b>Fix “Not enclosed” first.</b> The Inspector can't judge the road or the light until the holes are closed, so the next report may list something new.</p>
+  <p>Buildings are re-checked now and then. If one fails later, you have 3 days to repair it.</p>
+</section>
 
-  <section class="signs">
-    <p class="section-kicker">Reference</p>
-    <h2>Every sign the mod reads</h2>
-    <div class="table-scroll">
-      <table>
-        <thead><tr><th>Sign</th><th>Placed</th><th>Marks</th></tr></thead>
-        <tbody>
-          <tr><td><code class="chip">[House]</code></td><td>Beside the entry door</td><td>A House Plot</td></tr>
-          <tr><td><code class="chip">[Work] &lt;job&gt;</code></td><td>Beside the entry door</td><td>A Workplace Plot</td></tr>
-          <tr><td><code class="chip">[School]</code></td><td>Beside the entry door</td><td>A Workplace Plot for Teachers</td></tr>
-          <tr><td><code class="chip">[Treasury]</code></td><td>On or beside a chest, barrel, or shulker box</td><td>The town's Treasury — exactly one</td></tr>
-          <tr><td><code class="chip">[Granary]</code></td><td>On or beside a chest or barrel</td><td>The town's Granary — exactly one</td></tr>
-          <tr><td><code class="chip">[Notice]</code></td><td>Any block</td><td>The Notice Board — optional</td></tr>
-          <tr><td><code class="chip">[Mine] &lt;product&gt;</code></td><td>At the shaft mouth</td><td>An Ore Mine Plot</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
+<section id="grade" data-part="Get it approved" data-title="Raise the Grade">
+  <h2>Better houses earn more</h2>
+  <p>Any house that passes is Grade 1. Meeting more of these raises it, and a new town can reach Grade 3.</p>
+  <ol class="reqs">
+    <li data-at="15,1.2,16" data-see="13,1,13,5,1,5"><b>30 or more open floor blocks</b></li>
+    <li data-at="12,2.5,14.5" data-see="12,2,14,1,1,2"><b>A window onto open sky</b><span>Glass at eye height. A window under a roof overhang doesn't count, so use a wall without one.</span></li>
+    <li data-at="13,2.1,17" data-see="13,1,17"><b>3 different kinds of furniture</b><span>Crafting table, furnace, chest, barrel, bookshelf, flower pot, lantern, carpet, banner, painting and so on.</span></li>
+    <li><b>2 rooms</b><span>Joined by a door, or by a gap no wider than 2 blocks. Two floors count as two rooms.</span></li>
+    <li data-at="18,2,13" data-see="18,1,12,1,3,7"><b>4 different blocks in the outside walls</b><span>No single block may be more than 60% of them. The roof doesn't count, and neither do walls under an overhang.</span></li>
+  </ol>
+  <p class="tip">The Grade is how many of these you meet. Zero or one is Grade 1, two is Grade 2, three is Grade 3.</p>
+</section>
 
-  <section class="cheatsheet">
-    <p class="section-kicker">Reference</p>
-    <h2>Command cheat sheet</h2>
-    <p class="section-intro">Every one of these also opens from the matching in-world
-    sign or screen — typing is never required.</p>
-    <div class="table-scroll">
-      <table>
-        <tbody>
-          <tr><td>/town</td><td>Open the Town screen</td></tr>
-          <tr><td>/town status</td><td>The Notice Board's text, in chat</td></tr>
-          <tr><td>/town scan</td><td>Paint the Border, the flag lines and any gap, for 30 seconds</td></tr>
-          <tr><td>/town banner</td><td>A fresh copy of the town's emblem, to flag a gateway</td></tr>
-          <tr><td>/town market [page]</td><td>Every open Lease on the server</td></tr>
-          <tr><td>/town rent &lt;plot&gt; &lt;price&gt;</td><td>Set a House's weekly rent</td></tr>
-          <tr><td>/town wage &lt;plot&gt; &lt;wage&gt;</td><td>Set a Mine's or School's weekly wage</td></tr>
-          <tr><td>/town inspect [plot]</td><td>Queue a Plot for the next dawn's Inspector</td></tr>
-          <tr><td>/town evict &lt;plot&gt;</td><td>End a Lease, with confirmation</td></tr>
-          <tr><td>/town promote</td><td>See the next Tier's requirements</td></tr>
-          <tr><td>/town promote apply</td><td>Request a promotion Review</td></tr>
-          <tr><td>/town review</td><td>Read the latest Review</td></tr>
-          <tr><td>/town members</td><td>See roles; invite/remove/promote/demote/transfer &lt;player&gt;</td></tr>
-          <tr><td>/town hud on|off</td><td>Toggle the Safety/Provisions/Shelter sidebar</td></tr>
-          <tr><td>/town titles on|off</td><td>Toggle the title shown entering a Claim</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
+<section id="rent" data-part="Get it approved" data-title="Set the rent">
+  <h2>Name your price, then wait a week</h2>
+  <p>Once a house passes, you choose its rent. Nobody can move in until the Agent has also been to see it.</p>
+  <ol class="reqs">
+    <li><b>Set a price inside the range</b><span>Use the sign's screen, or type <code>/town rent</code>, the house, and the price.</span></li>
+    <li><b>Wait for the Agent, about 7 days</b><span>The Agent judges how the outside looks. A handsome house can charge up to 25% more, and an ugly one up to 25% less.</span></li>
+    <li><b>Don't rebuild the outside in the last few days</b><span>If the house changes after it was sent for judging, it gets an average score.</span></li>
+  </ol>
+  <table>
+    <thead><tr><th>House</th><th>Diamonds a week</th></tr></thead>
+    <tbody><tr><td>Grade 1</td><td>0.35 to 0.70</td></tr><tr><td>Grade 2</td><td>0.53 to 1.05</td></tr><tr><td>Grade 3</td><td>0.70 to 1.40</td></tr></tbody>
+  </table>
+  <p class="tip">Tenants compare every open house on the server, so a fair price fills faster. Rent is paid into the Treasury in whole diamonds as it adds up.</p>
+</section>
 
-  <section class="tipbox">
-    <div class="tips">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <circle cx="12" cy="12" r="10" stroke="var(--accent)" stroke-width="2"/>
-        <path d="M12 8v5" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>
-        <circle cx="12" cy="16" r="1" fill="var(--accent)"/>
-      </svg>
-      <div class="tip-text">
-      <p><strong>What the Inspector will fault most often:</strong> a room with no bed,
-      a gap in the walls or roof the fill leaks out through, a floor block lit under 8,
-      and a door with no walkable, lit road within 32 blocks. Fix those four first.</p>
-      <p><strong>And if the town itself reads open at dawn,</strong> it is almost always a
-      gateway with no flag beside it. Run <code>/town scan</code>: red marks the gap,
-      orange the way in, white the flag lines you already have.</p>
-      </div>
-    </div>
-  </section>
+<section id="barn" data-part="Give them work" data-title="The farm: barn">
+  <h2>Build a barn</h2>
+  <p>Nobody moves in without a job to go to. A farm is the easiest first Workplace, and it feeds the town. It has two halves: a barn and a field.</p>
+  <ol class="reqs">
+    <li data-at="35,3.2,18" data-see="31,1,14,9,3,5"><b>The barn follows every House rule</b><span>Closed walls and roof, 12 open floor blocks, light 8 or more, and a road to the front door. It needs no bed.</span></li>
+    <li data-at="32,2,17" data-see="32,1,17"><b>A composter inside the barn</b><span>Not out in the field. This is what makes it a farm.</span><q>No composter</q></li>
+    <li data-at="35,1.8,19" data-see="35,1,19"><b>A sign touching the front door</b><span>First line <code>[Work]</code>, second line <code>farmer</code>.</span></li>
+    <li data-at="33,1.6,14" data-see="33,1,14,1,2,1"><b>A second door, onto the field</b><span>The front door opens onto the road, so it can't be the field door too.</span><q>No yard outside the building</q></li>
+  </ol>
+  <div class="oops"></div>
+</section>
 
+<section id="field" data-part="Give them work" data-title="The farm: field">
+  <h2>Fence in the field</h2>
+  <p>The field starts at the barn's back door. The barn wall has to be one of its sides.</p>
+  <ol class="reqs">
+    <li data-at="37,1.4,9" data-see="32,1,7,7,1,7"><b>32 or more planted, watered farmland blocks</b><span>Water reaches 4 blocks in every direction. Bare or dry farmland doesn't count.</span><q>Work area too small: 32 hydrated farmland with a crop required</q></li>
+    <li data-at="35,3.2,14" data-see="31,1,14,9,3,1"><b>The barn is part of the fence</b><span>Join the fence to the barn. A field at the end of a path fails.</span><q>Yard does not touch the building</q></li>
+    <li data-at="39,1.5,9" data-see="39,1,7,1,1,7"><b>Fenced all the way round</b><span>Cliffs and deep water work here too. Keep gates closed: flags don't work on a field.</span><q>Yard not sealed: opening at 39, 10</q></li>
+    <li><b>No road blocks inside</b><span>No gravel, cobblestone or path blocks on the ground.</span><q>Road through the yard at 23, 15</q></li>
+    <li data-at="31,2.5,12" data-see="32,1,13,7,1,1"><b>Light any crops under the roof's edge</b><span>Open sky is fine by day, but covered crops need light 8 or more.</span><q>Dark at 32, 0, 13</q></li>
+  </ol>
+  <div class="oops"></div>
+</section>
+
+<section id="jobs" data-part="Give them work" data-title="Other jobs">
+  <h2>Choose more Workplaces</h2>
+  <p>Each one is a proper building with a road, a sign, and its own block inside. What it needs outside depends on the job.</p>
+  <div class="wide"><table>
+    <thead><tr><th>Sign, line 2</th><th>Block inside</th><th>Outside, to pass</th><th>For Grade 3</th></tr></thead>
+    <tbody>
+      <tr><td><code>farmer</code></td><td>Composter</td><td>32 watered crops, fenced</td><td>96</td></tr>
+      <tr><td><code>butcher</code></td><td>Smoker</td><td>6 cows, pigs, chickens or rabbits, fenced</td><td>16</td></tr>
+      <tr><td><code>shepherd</code></td><td>Loom</td><td>6 sheep, fenced</td><td>16</td></tr>
+      <tr><td><code>lumberjack</code></td><td>Fletching table</td><td>24 logs with leaves above, within 24 blocks</td><td>72</td></tr>
+      <tr><td><code>fisher</code></td><td>Barrel</td><td>40 water surface blocks, within 12</td><td>120</td></tr>
+      <tr><td><code>quarrier</code></td><td>Stonecutter</td><td>200 exposed stone blocks, within 12</td><td>600</td></tr>
+    </tbody>
+  </table></div>
+  <ol class="reqs">
+    <li data-at="9,3.4,24" data-see="7,1,24,6,3,6"><b>Fisher</b><span>A hut near the river. No fence needed.</span></li>
+    <li data-at="41,3.4,24" data-see="39,1,24,6,3,6"><b>Lumberjack</b><span>A hut within 24 blocks of the trees. Outdoor trees need no lamps.</span></li>
+  </ol>
+  <p class="tip">A Workplace's Grade is the <b>lower</b> of the building and what's outside. A huge field behind a poor barn still scores low. Grades 1 and 2 employ 1 worker, Grade 3 employs 2.</p>
+</section>
+
+<section id="people" data-part="Run the town" data-title="Who moves in">
+  <h2>Your first tenants arrive</h2>
+  <p>Newcomers turn up at dawn. Expect a household every 4 days or so in a happy town with a lit road to spawn, and about half that without one.</p>
+  <ol class="reqs">
+    <li><b>A house that has passed</b><span>With a price set, a visit from the Agent, and a bed for each person.</span></li>
+    <li><b>A free job</b><span>Each household has 1 worker. No free job means nobody comes, however many beds you build.</span></li>
+    <li><b>A price they can pay</b><span>Rent can't be more than half of what that job earns.</span></li>
+    <li><b>Road from home to work</b><span>Both buildings must connect to the Town Hall.</span></li>
+    <li><b>A town that is fed and safe</b><span>If any need is red, nobody arrives.</span></li>
+  </ol>
+  <p class="tip">A new town, called a Hamlet, holds 6 people and 8 buildings. Families with children only come once you're a Village with a school.</p>
+</section>
+
+<section id="needs" data-part="Run the town" data-title="Food and safety">
+  <h2>Keep everyone fed and safe</h2>
+  <p>Check <code>/town status</code> daily. Green is good, yellow halves new arrivals, and red stops them.</p>
+  <ol class="reqs">
+    <li data-at="29,2,16" data-see="29,1,16"><b>Food: 7 days in the Granary</b><span>Each adult eats 4 hunger points a day. Bread is worth 5 and steak 8, and any food works. After 3 days without food, a household leaves.</span></li>
+    <li data-at="24,2.6,28" data-see="24,1,28,1,2,1"><b>Safety: 70 or more</b><span>Light the ground within 16 blocks of buildings, and all your roads. Dark ground and monsters lower the score.</span></li>
+    <li data-at="24,3,36" data-see="24,1,36,5,2,1"><b>A closed Border</b><span>A gap costs 15 Safety and stops arrivals. After 3 days, your land shrinks.</span></li>
+    <li data-at="15,5,15" data-see="12,1,12,7,6,7"><b>Shelter: 100</b><span>It drops when an occupied house fails a re-check. Repair it within 3 days.</span></li>
+  </ol>
+  <p class="tip">If a monster kills a resident, their whole household leaves. Light is the best defence.</p>
+</section>
+
+<section id="link" data-part="Grow" data-title="The road to spawn">
+  <h2>Build a road to spawn</h2>
+  <p>No town can grow past Hamlet without one. It also brings newcomers faster, and faster still when it's lit.</p>
+  <ol class="reqs">
+    <li data-at="26,0.7,40" data-see="25,0,37,3,1,14"><b>One unbroken road</b><span>From inside your Border to within 48 blocks of spawn. It can also end in a connected Village or larger town.</span></li>
+    <li data-at="26,1.8,51" data-see="25,1,51,3,1,1"><b>A slab or stair at every rise</b><span>If you have to jump, the road ends there.</span></li>
+    <li data-at="28,3.6,56" data-see="28,2,56,1,2,1"><b>Lamps beside it, not on it</b><span>An unlit road still counts, but it can halve the number of newcomers.</span></li>
+    <li><b>In the Overworld all the way</b><span>Nether shortcuts don't count. Bridges and tunnels do.</span></li>
+  </ol>
+  <div class="oops"></div>
+</section>
+
+<section id="village" data-part="Grow" data-title="Become a Village">
+  <h2>Apply for promotion</h2>
+  <p>Type <code>/town promote</code> to see what you've met. When it's all done, type <code>/town promote apply</code> and the Reviewer comes within a day.</p>
+  <ol class="reqs">
+    <li><b>5 residents</b></li>
+    <li><b>Food, Safety and Shelter green for 7 days running</b></li>
+    <li data-at="35,6.6,16" data-see="31,1,14,9,5,5"><b>3 approved Workplaces, with 2 different jobs</b></li>
+    <li><b>Every approved building joined by road</b></li>
+    <li data-at="26,1,40" data-see="25,0,37,3,1,8"><b>The road to spawn</b></li>
+    <li><b>A town Score of 40</b><span>It's worked out every dawn from safety, roads, housing, work and looks.</span></li>
+    <li data-at="23,2,16" data-see="23,1,16"><b>9 diamonds and 16 lanterns in the Treasury</b><span>They're taken when you pass.</span></li>
+  </ol>
+  <p class="tip"><b>A Village gets</b> 16 residents, 16 buildings, Grade 4 houses, a School for families, and an Ore Mine. You never lose a level once you've earned it.</p>
+</section>
+
+<section id="bigger" data-part="Run a Village" data-title="Move the Border out">
+  <h2>Make room to grow</h2>
+  <p>A Village can hold much more, but promotion doesn't move your fence. You build the new edge, and the town follows at the next dawn.</p>
+  <ol class="reqs">
+    <li data-at="26,2.6,69" data-see="6,2,69,41,1,1"><b>Close off the new land first</b><span>Same rules as your first Border. The old one keeps you safe while you build.</span></li>
+    <li data-at="24,4,69" data-see="24,2,69,4,2,1"><b>Flag the new gateway</b><span>Get a matching banner with <code>/town banner</code>.</span></li>
+    <li data-at="24,2.4,36" data-see="24,1,36,4,2,1"><b>Take the old flag down</b><span>While it stands, the town still ends there, however far out you build.</span></li>
+    <li><b>Stay under 20,000 blocks of area</b><span><code>/town scan</code> shows the new edge.</span></li>
+  </ol>
+  <table>
+    <thead><tr><th>Most you can have</th><th>Village</th><th>Town</th><th>City</th></tr></thead>
+    <tbody>
+      <tr><td>Residents</td><td>16</td><td>40</td><td>100</td></tr>
+      <tr><td>Buildings</td><td>16</td><td>40</td><td>100</td></tr>
+      <tr><td>Area</td><td>20,000</td><td>44,000</td><td>92,000</td></tr>
+      <tr><td>House Grade</td><td>4</td><td>5</td><td>5</td></tr>
+      <tr><td>Ore Mines</td><td>1</td><td>2</td><td>3</td></tr>
+    </tbody>
+  </table>
+  <div class="oops"></div>
+</section>
+
+<section id="school" data-part="Run a Village" data-title="Open a School">
+  <h2>Open a School for families</h2>
+  <p>Families with children only move in when there's a place at a School. It costs you a wage, and it fills your streets.</p>
+  <ol class="reqs">
+    <li data-at="18,6,43" data-see="14,1,40,9,3,7"><b>A building that follows every House rule</b><span>Closed, lit, 12 open floor blocks and a road. It needs no bed.</span></li>
+    <li data-at="18,2.2,42" data-see="18,1,42"><b>A lectern inside</b><span>This is what makes it a School.</span><q>No lectern</q></li>
+    <li data-at="16,2.2,41" data-see="15,1,41,7,1,1"><b>Bookshelves</b><span>Lecterns and bookshelves are counted together: 2 to pass, 6 for Grade 3, 12 for Grade 5.</span></li>
+    <li data-at="18,1.8,47" data-see="18,1,47"><b>A sign touching the front door</b><span>It only needs one line: <code>[School]</code>.</span></li>
+    <li><b>Pay the Teacher</b><span>Set the wage on the sign's screen, or with <code>/town wage</code>. A Grade 1 School can pay 0.70 to 1.75 diamonds a week.</span></li>
+    <li><b>Build homes with 3 or 4 beds</b><span>Each family member needs a bed, and each bed needs 6 open floor blocks.</span></li>
+  </ol>
+  <p class="tip">Each Teacher gives 5 places. If the Teacher leaves or the School fails, families move out after 7 days.</p>
+</section>
+
+<section id="mine" data-part="Run a Village" data-title="Ore Mine: the building">
+  <h2>Build the mine's front office</h2>
+  <p>An Ore Mine turns diamonds into materials. You pay the workers, and they bring you one kind of ore or stone.</p>
+  <ol class="reqs">
+    <li data-at="34,6,43" data-see="30,1,40,9,3,7"><b>A building that follows every House rule</b><span>It needs no bed, but it does need a road to the door.</span></li>
+    <li data-at="34,2.2,42" data-see="34,1,42"><b>A smithing table inside</b><span>The workers use it.</span><q>No smithing table</q></li>
+    <li data-at="34,1.8,47" data-see="34,1,47"><b>A sign touching the front door</b><span>First line <code>[Mine]</code>, second line what to dig, such as <code>iron</code>. You can't change it later.</span></li>
+    <li data-at="32,3,47" data-see="32,1,47,1,2,1"><b>An Output chest</b><span>Write <code>[Output]</code> on a sign placed <b>on the chest itself</b>: hold sneak and click the chest. It must be within 4 blocks of the mine's sign.</span><q>No [Output] chest within 4 blocks</q></li>
+    <li data-at="36,3,47" data-see="36,1,47,1,2,1"><b>A Supplies chest</b><span>The same, with <code>[Supplies]</code>. It has to be there, but it can stay empty for now.</span><q>No [Supplies] chest within 4 blocks</q></li>
+  </ol>
+  <p class="tip">Both must be chests, not barrels. Only an Owner of the town can place a mine's sign.</p>
+  <div class="oops"></div>
+</section>
+
+<section id="shaft" data-part="Run a Village" data-title="Ore Mine: the shaft">
+  <h2>Dig the shaft like a road</h2>
+  <p>We've cut the ground away. The shaft starts outside the signed door and has to be walkable all the way down and back.</p>
+  <ol class="reqs">
+    <li data-at="39,-1.6,50.5" data-see="33,-9,50,10,10,2"><b>Slabs or stairs all the way down</b><span>No ladders, drops or water. Use road blocks, such as cobblestone or stone brick, with 2 blocks of air above. If you have to jump, the shaft ends there.</span></li>
+    <li data-at="42,0.8,49.5" data-see="34,0,47,9,1,3"><b>Join it to the front door</b><span>Road blocks have to run from the door to the top step without a break.</span><q>Shaft not walkable at 34, 1, 47</q></li>
+    <li data-at="24,-8.4,50.5" data-see="8,-9,50,25,2,2"><b>A tunnel at the bottom</b><span>At least 60 lit blocks to pass, 200 for Grade 3, 500 for Grade 5. Floor it with road blocks too.</span><q>Tunnel too short: 48 lit blocks, 60 required</q></li>
+    <li data-at="22,-7,49.5" data-see="22,-8,49"><b>Light 8 or more everywhere</b><span>One dark block fails the whole mine.</span><q>Dark at 8, -9, 50</q></li>
+    <li data-at="13,-8.4,51" data-see="8,-9,51,25,1,1"><b>Rails, if you want a better Grade</b><span>Rails along half of the route add 1 to the tunnel's Grade.</span></li>
+  </ol>
+  <p class="tip">You don't dig the ore yourself. Workers search the ground from 8 blocks below the bottom of your shaft to 8 above it, under your whole town.</p>
+  <div class="oops"></div>
+</section>
+
+<section id="wages" data-part="Run a Village" data-title="Ore Mine: depth and wages">
+  <h2>Pick a depth and set a wage</h2>
+  <p>Dig to the right level before you ask for an inspection. The report tells you how rich the ground is and how long it will last.</p>
+  <div class="wide"><table>
+    <thead><tr><th>Sign, line 2</th><th>Best at y</th><th>Each worker finds, a day</th><th>Weekly wage, up to</th></tr></thead>
+    <tbody>
+      <tr><td><code>coal</code></td><td>93</td><td>11</td><td>0.88</td></tr>
+      <tr><td><code>copper</code></td><td>43</td><td>24</td><td>1.93</td></tr>
+      <tr><td><code>iron</code></td><td>14</td><td>5</td><td>1.23</td></tr>
+      <tr><td><code>gold</code></td><td>−17</td><td>1 or 2</td><td>0.88</td></tr>
+      <tr><td><code>redstone</code></td><td>−53</td><td>15</td><td>1.23</td></tr>
+      <tr><td><code>lapis</code></td><td>0</td><td>8</td><td>1.40</td></tr>
+      <tr><td><code>stone</code></td><td>17</td><td>89</td><td>0.88</td></tr>
+    </tbody>
+  </table></div>
+  <p>Those are for a Grade 2 mine in a Village, with wages in diamonds. The lowest wage is always 0.70. You can also mine deepslate, andesite, diorite, granite and tuff, but never diamonds.</p>
+  <ol class="reqs">
+    <li><b>Beat the other jobs</b><span>Workers take the best-paying free job. The wage slider shows what you're up against.</span></li>
+    <li><b>Keep diamonds in the Treasury</b><span>Wages come out every dawn. After 3 days unpaid, a worker quits.</span></li>
+    <li data-at="32,3,47" data-see="32,1,47"><b>Empty the Output chest</b><span>When it's full, that day's ore is lost.</span></li>
+    <li><b>Dig deeper when it runs out</b><span>Taking the shaft down to a new level opens fresh ground.</span></li>
+  </ol>
+</section>
+
+<section id="score" data-part="Run a Village" data-title="Raise your Score">
+  <h2>Know what your Score is made of</h2>
+  <p>Each promotion needs a higher Score. Most of it updates every dawn, so you can fix something today and see it tomorrow.</p>
+  <table>
+    <thead><tr><th>Part</th><th>Points</th><th>What raises it</th></tr></thead>
+    <tbody>
+      <tr><td>Beauty</td><td>25</td><td>The Reviewer's opinion</td></tr>
+      <tr><td>Safety</td><td>20</td><td>Light, and no monsters</td></tr>
+      <tr><td>Roads</td><td>20</td><td>Everything joined up, lit, and 2 blocks wide</td></tr>
+      <tr><td>Work</td><td>20</td><td>Better Workplaces, everyone employed, a mix of jobs</td></tr>
+      <tr><td>Housing</td><td>15</td><td>Higher Grades, and few empty houses</td></tr>
+    </tbody>
+  </table>
+  <p>The Reviewer visits about once a month if the town has changed, and whenever you apply for promotion. For beauty, they look at:</p>
+  <ul class="reqs plain">
+    <li><b>Materials that go together</b></li>
+    <li data-see="6,8,40,7,4,7"><b>Roofs of different shapes and heights</b></li>
+    <li><b>Detail and depth in the walls</b></li>
+    <li><b>Planting and lighting</b></li>
+    <li><b>A layout with a clear centre</b></li>
+  </ul>
+  <p class="tip">Read <code>/town review</code> after each visit. It names your three weakest points and says what to fix in each part of town. Each visit only moves beauty halfway, so big changes take two. Beauty stays at its starting value if your server hasn't turned this on.</p>
+</section>
+
+<section id="town" data-part="Run a Village" data-title="Become a Town">
+  <h2>Grow into a Town</h2>
+  <p>It works like your first promotion. Type <code>/town promote</code> to check, then <code>/town promote apply</code>.</p>
+  <ol class="reqs">
+    <li><b>14 residents</b><span>Children count, so a School helps a lot.</span></li>
+    <li><b>Food, Safety and Shelter green for 14 days running</b></li>
+    <li><b>6 approved Workplaces, with 3 different jobs</b></li>
+    <li data-at="26,1,30" data-see="25,0,23,3,1,13"><b>Every building joined by road, and 80% of road lit</b><span><code>/town promote</code> shows your percentage.</span></li>
+    <li><b>The road to spawn, still unbroken</b></li>
+    <li data-at="15,7,15" data-see="12,1,12,7,6,7"><b>Houses averaging Grade 2.5</b><span>Improve your oldest houses before you build more.</span></li>
+    <li><b>A town Score of 55</b></li>
+    <li data-at="23,2,16" data-see="23,1,16"><b>29 diamonds and 64 glass in the Treasury</b></li>
+  </ol>
+  <p class="tip"><b>A Town gets</b> 40 residents, 40 buildings, Grade 5 houses, a second Ore Mine, and the Smith.</p>
+</section>
+
+<section id="grade5" data-part="Run a Town" data-title="Build a Grade 5 house">
+  <h2>Build upwards for Grade 5</h2>
+  <p>Grade 5 houses charge the highest rent. They need everything on the Grade list, plus a real second floor.</p>
+  <ol class="reqs">
+    <li data-at="9,6,43" data-see="7,4,41,5,1,5"><b>Two floors, 12 open floor blocks on each</b><span>The upper floor must be at least 3 blocks above the lower one. This also gives you your 2 rooms.</span></li>
+    <li data-at="11,3,45" data-see="11,1,45,1,4,1"><b>A ladder or stairs between them</b><span>It has to be inside the house.</span></li>
+    <li data-at="9,1.4,43" data-see="7,1,41,5,1,5"><b>30 or more open floor blocks in total</b></li>
+    <li data-at="6,2.5,43" data-see="6,2,43"><b>A window onto open sky</b></li>
+    <li data-at="7.5,2,41" data-see="7,1,41,2,1,1"><b>3 different kinds of furniture</b></li>
+    <li data-at="12,3.6,43" data-see="12,3,41,1,2,5"><b>4 different blocks in the outside walls</b><span>None over 60%. This house uses stone brick, brick, planks, log and glass.</span></li>
+  </ol>
+  <p class="tip">Does the report say <b>“Grade 5 needs a second floor”</b>? Then everything else is right, and the house stays at Grade 4 until you add one. Rent for Grade 5 is 1.05 to 2.28 diamonds a week.</p>
+</section>
+
+<section id="smith" data-part="Run a Town" data-title="Hire a Smith">
+  <h2>Hire a Smith</h2>
+  <p>The Smith is the best-paid job in the game, so a Smith can afford your best houses. It's a Workplace with no yard: only the inside counts.</p>
+  <ol class="reqs">
+    <li data-at="34,6,43" data-see="30,1,40,9,3,7"><b>An approved iron mine first</b><span>Its sign must say <code>iron</code>.</span><q>Smith needs a certified iron Ore Mine in the town</q></li>
+    <li data-at="41,2.2,41" data-see="41,1,41"><b>A blast furnace inside</b></li>
+    <li data-at="44,2.2,42" data-see="43,1,41,2,1,3"><b>3 anvils, furnaces, grindstones or smithing tables</b><span>Any mix. 6 for Grade 3, 10 for Grade 5.</span></li>
+    <li data-at="42,1.8,47" data-see="42,1,47"><b>A sign touching the front door</b><span>First line <code>[Work]</code>, second line <code>smith</code>.</span></li>
+  </ol>
+  <p class="tip">Every other House rule applies to the building too: closed, lit, 12 open floor blocks, and a road to the door.</p>
+</section>
+
+<section id="city" data-part="Run a Town" data-title="Become a City">
+  <h2>Grow into a City</h2>
+  <p>This is the last promotion, and it's a big one. It's about quality as much as size.</p>
+  <ol class="reqs">
+    <li><b>35 residents</b></li>
+    <li><b>Food, Safety and Shelter green for 14 days running</b></li>
+    <li><b>12 approved Workplaces, with 5 different jobs</b></li>
+    <li><b>Every building joined by road, and 90% of road lit</b></li>
+    <li data-at="35,0.8,48.5" data-see="28,0,48,16,1,2"><b>60% of road at least 2 blocks wide</b><span>Widen your main streets first.</span></li>
+    <li><b>The road to spawn, still unbroken</b></li>
+    <li data-at="9,10,43" data-see="6,1,40,7,10,7"><b>Houses averaging Grade 3.5</b></li>
+    <li><b>A town Score of 70</b><span>You'll need a good beauty score, so spread your improvements over a few visits.</span></li>
+    <li data-at="23,2,16" data-see="23,1,16"><b>94 diamonds and 1 beacon in the Treasury</b></li>
+  </ol>
+  <p class="tip"><b>A City gets</b> 100 residents, 100 buildings, a third Ore Mine, higher rents, and the Scholar.</p>
+</section>
+
+<section id="scholar" data-part="Run a City" data-title="Hire a Scholar">
+  <h2>Finish with a library</h2>
+  <p>The Scholar is the City's own job. Like the Smith, only the inside of the building counts, and it needs no mine.</p>
+  <ol class="reqs">
+    <li data-at="18,3.2,59" data-see="18,2,59"><b>A brewing stand inside</b><span>This is what makes it a Scholar's Workplace.</span><q>No brewing stand</q></li>
+    <li data-at="16,4.4,60" data-see="15,2,60,7,2,1"><b>4 bookshelves, lecterns or brewing stands</b><span>Any mix. 10 for Grade 3, 16 for Grade 5.</span></li>
+    <li data-at="18,2.8,54" data-see="18,2,54"><b>A sign touching the front door</b><span>First line <code>[Work]</code>, second line <code>scholar</code>.</span></li>
+  </ol>
+  <table>
+    <thead><tr><th>House in a City</th><th>Diamonds a week</th></tr></thead>
+    <tbody><tr><td>Grade 1</td><td>0.53 to 1.05</td></tr><tr><td>Grade 2</td><td>0.70 to 1.58</td></tr><tr><td>Grade 3</td><td>0.88 to 2.10</td></tr><tr><td>Grade 4</td><td>1.05 to 2.63</td></tr><tr><td>Grade 5</td><td>1.40 to 3.33</td></tr></tbody>
+  </table>
+  <p class="tip">You never drop back a level. But if food, safety or shelter stays red for 7 days, rents fall to Hamlet prices and nobody new arrives until you fix it.</p>
+</section>
+
+<section id="failed" data-part="Look it up" data-title="Fix a failed report">
+  <h2>What does this fault mean?</h2>
+  <p><label for="find">Type a word from your report:</label></p>
+  <input id="find" type="search" placeholder="dark, yard, road…" autocomplete="off">
+  <dl id="faults">
+    <div><dt>Not enclosed: opening at x, y, z</dt><dd>There's a hole in the walls or roof. The spot is the first place the sky shows through, often the floor right below the hole, so look up from there. If it's outside, check any back door under a deep porch. <a href="#house">Walls and roof</a></dd></div>
+    <div><dt>Sky visible at x, y, z</dt><dd>The roof above that spot is missing or made of leaves. <a href="#house">Walls and roof</a></dd></div>
+    <div><dt>Dark at x, y, z</dt><dd>Light there is under 8 at night. Put a torch within 6 blocks. In a field, look for crops under the roof's edge. <a href="#inside">Light</a></dd></div>
+    <div><dt>No bed</dt><dd>There's no bed in the closed room behind the signed door. If there is one, check the sign is on the right door. <a href="#inside">Inside</a></dd></div>
+    <div><dt>No composter (or loom, smoker, barrel…)</dt><dd>The job's block has to be inside the building, not in the yard. <a href="#jobs">Jobs</a></dd></div>
+    <div><dt>Bed on both sides of the door at x, y, z</dt><dd>The sign is on a door between two rooms that both have beds. Move it to the front door. <a href="#sign">Signs</a></dd></div>
+    <div><dt>Too small: 12 floor blocks required</dt><dd>Make the room bigger, or move furniture out. Blocks under furniture don't count. <a href="#inside">Inside</a></dd></div>
+    <div><dt>Headroom under 2 at x, y, z</dt><dd>Something is too low over that floor block. <a href="#house">Walls and roof</a></dd></div>
+    <div><dt>No signed door</dt><dd>The sign isn't touching a door. Stand it directly in front. <a href="#sign">Signs</a></dd></div>
+    <div><dt>Opens onto shared space at x, y, z; sign every door of the unit</dt><dd>You can walk from this home into another one. Close the gap, or sign every door. <a href="#sign">Signs</a></dd></div>
+    <div><dt>No road within 32 blocks of the door</dt><dd>There's no road close enough, there's a jump on the way, or it's plain stone, which isn't a road block. <a href="#road">Roads</a></dd></div>
+    <div><dt>Dark hallway at x, y, z</dt><dd>The way from the door to the road is unlit there. <a href="#road">Roads</a></dd></div>
+    <div><dt>No yard outside the building</dt><dd>There's no second door onto the field, or every door opens onto road. Check that the back door has open sky within 3 blocks. <a href="#barn">Barn</a></dd></div>
+    <div><dt>Yard not sealed: opening at x, z</dt><dd>There's a gap or an open gate in the field's fence. <a href="#field">Field</a></dd></div>
+    <div><dt>Road through the yard at x, z</dt><dd>There are road blocks in the field. If that spot is <b>outside</b> your field, the fence has a gap and the check walked out to the street. <a href="#field">Field</a></dd></div>
+    <div><dt>Yard does not touch the building</dt><dd>The field has to share a wall with the barn. <a href="#field">Field</a></dd></div>
+    <div><dt>Yard too large: … under 2,048 allowed</dt><dd>The fenced area is too big, counting the fence. This can also mean there's a gap. <a href="#field">Field</a></dd></div>
+    <div><dt>Work area too small: 32 … required</dt><dd>Not enough crops, animals, logs, water or stone. Dry or unplanted farmland doesn't count. <a href="#jobs">Jobs</a></dd></div>
+    <div><dt>Shaft not walkable at x, y, z</dt><dd>The mine's shaft has no road block to start from outside the signed door. <a href="#shaft">Shaft</a></dd></div>
+    <div><dt>Tunnel too short: … lit blocks, 60 required</dt><dd>Dig the tunnel further, floor it with road blocks and light it. If you already did, look for a break: the count stops at the first jump or at plain stone. <a href="#shaft">Shaft</a></dd></div>
+    <div><dt>No [Output] chest within 4 blocks</dt><dd>The sign has to be on the chest itself, the chest can't be a barrel, and it has to be within 4 blocks of the mine's sign. The same goes for [Supplies]. <a href="#mine">Mine building</a></dd></div>
+    <div><dt>Grade 5 needs a second floor</dt><dd>Not a fault: the house passed at Grade 4. <a href="#grade5">Grade 5</a></dd></div>
+    <div><dt>Hamlet has not unlocked the Teacher; it needs Village</dt><dd>That job or building comes at a later level. <a href="#bigger">What each level allows</a></dd></div>
+    <div><dt>Open at x, z</dt><dd>The town's Border has a gap there. It's often a gate with no flag. Try <code>/town scan</code>. <a href="#flag">Flags</a></dd></div>
+    <div><dt>Too large: … Hamlet allows 6,400</dt><dd>Your Border encloses too much land. Bring it in. <a href="#border">Border</a></dd></div>
+  </dl>
+  <p id="nofault" hidden>No fault matches that. Try a single word, such as “door”.</p>
+</section>
+
+<section id="commands" data-part="Look it up" data-title="Signs and commands">
+  <h2>Signs and commands</h2>
+  <div class="wide"><table>
+    <thead><tr><th>Sign</th><th>Where it goes</th></tr></thead>
+    <tbody>
+      <tr><td><code>[House]</code></td><td>Touching the front door</td></tr>
+      <tr><td><code>[Work]</code> + job</td><td>Touching the front door</td></tr>
+      <tr><td><code>[Treasury]</code></td><td>Beside a chest, barrel or shulker box</td></tr>
+      <tr><td><code>[Granary]</code></td><td>Beside a chest or barrel</td></tr>
+      <tr><td><code>[Notice]</code></td><td>On any block</td></tr>
+      <tr><td><code>[School]</code></td><td>Touching the front door (Village)</td></tr>
+      <tr><td><code>[Mine]</code> + product</td><td>Touching the mine's front door (Village)</td></tr>
+      <tr><td><code>[Output]</code>, <code>[Supplies]</code></td><td>On a chest by the mine's sign</td></tr>
+    </tbody>
+  </table></div>
+  <div class="wide"><table>
+    <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>/town</code></td><td>Opens the town screen</td></tr>
+      <tr><td><code>/town status</code></td><td>Food, Safety, Shelter and notices</td></tr>
+      <tr><td><code>/town scan</code></td><td>Colours the Border for 30 seconds</td></tr>
+      <tr><td><code>/town banner</code></td><td>Gives you a matching flag</td></tr>
+      <tr><td><code>/town inspect</code></td><td>Asks for an inspection</td></tr>
+      <tr><td><code>/town rent &lt;plot&gt; &lt;price&gt;</code></td><td>Sets a house's weekly rent</td></tr>
+      <tr><td><code>/town wage &lt;plot&gt; &lt;wage&gt;</code></td><td>Sets a mine's or school's pay</td></tr>
+      <tr><td><code>/town market</code></td><td>Every open house on the server</td></tr>
+      <tr><td><code>/town evict &lt;plot&gt;</code></td><td>Ends a tenancy</td></tr>
+      <tr><td><code>/town promote</code></td><td>What the next level needs</td></tr>
+      <tr><td><code>/town promote apply</code></td><td>Asks for promotion</td></tr>
+      <tr><td><code>/town review</code></td><td>The Reviewer's latest report</td></tr>
+      <tr><td><code>/town members</code></td><td>Invite people and set roles</td></tr>
+      <tr><td><code>/town hud on</code> or <code>off</code></td><td>Shows or hides the sidebar</td></tr>
+      <tr><td><code>/town titles on</code> or <code>off</code></td><td>Shows or hides town names as you enter</td></tr>
+    </tbody>
+  </table></div>
+  <p class="tip">These are the default rules. Your server's owner can change the numbers.</p>
+</section>
+
+</div>
+<footer id="steps"><button id="back" type="button">Back</button><span id="count" aria-live="polite"></span><button id="next" type="button">Next</button></footer>
 </main>
-
-<footer>
-  <div class="wrap">
-    A step-by-step guide to If You Build It, a server-side Fabric mod for Minecraft 1.21.8.
-  </div>
-</footer>
-
-<script>
-(function(){
-  try {
-    var btn = document.getElementById('themeToggle');
-    var root = document.documentElement;
-    var saved = localStorage.getItem('ifybi-theme');
-    if (saved === 'light' || saved === 'dark') {
-      root.setAttribute('data-theme', saved);
-    }
-    function current(){
-      var attr = root.getAttribute('data-theme');
-      if (attr) return attr;
-      return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-    }
-    btn.addEventListener('click', function(){
-      var next = current() === 'dark' ? 'light' : 'dark';
-      root.setAttribute('data-theme', next);
-      try { localStorage.setItem('ifybi-theme', next); } catch (e) {}
-    });
-  } catch (e) {}
-})();
-</script>
-
+<script type="module" src="guide.js"></script>
 </body>
 </html>

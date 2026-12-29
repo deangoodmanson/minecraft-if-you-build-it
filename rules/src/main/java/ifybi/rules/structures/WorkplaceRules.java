@@ -456,8 +456,15 @@ public final class WorkplaceRules {
      * world half's reading (docs/m1b/world-notes.md, note 6), and one of the two
      * places these rules were wrong against a scene the docs say should pass
      * (docs/m1b/integration-notes.md).
+     *
+     * <p>A tree is neither a pen nor a tunnel. The logs inside its canopy touch
+     * only logs and leaves, so no lamp could reach them and every ordinary oak
+     * failed; a log is judged by the open air around its whole tree instead.
      */
     static boolean lit(Snapshot snap, Pos p, int minLight) {
+        if (snap.block(p).log()) {
+            return treeLit(snap, p, minLight);
+        }
         if (litAt(snap, p, minLight)) {
             return true;
         }
@@ -468,6 +475,43 @@ public final class WorkplaceRules {
             }
         }
         return false;
+    }
+
+    /**
+     * A log is lit when any open block beside its tree is: out through the logs
+     * and leaves it touches, no further than {@link #TREE_REACH} blocks.
+     */
+    private static boolean treeLit(Snapshot snap, Pos log, int minLight) {
+        Set<Pos> seen = new java.util.HashSet<>(Set.of(log));
+        java.util.ArrayDeque<Pos> queue = new java.util.ArrayDeque<>(seen);
+        while (!queue.isEmpty()) {
+            Pos p = queue.poll();
+            if (litAt(snap, p, minLight)) {
+                return true;
+            }
+            for (Pos n : Fills.neighbours(p)) {
+                Block b = snap.block(n);
+                if (b.isOutside() || !seen.add(n)) {
+                    continue;
+                }
+                if (b.passable()) {
+                    if (litAt(snap, n, minLight)) {
+                        return true;
+                    }
+                } else if ((b.log() || b.leaves()) && within(log, n)) {
+                    queue.add(n);
+                }
+            }
+        }
+        return false;
+    }
+
+    /** The widest canopy a sapling grows reaches about this far from its logs. */
+    private static final int TREE_REACH = 6;
+
+    private static boolean within(Pos a, Pos b) {
+        return Math.abs(a.x() - b.x()) + Math.abs(a.y() - b.y()) + Math.abs(a.z() - b.z())
+                <= TREE_REACH;
     }
 
     /** Under the open sky, or under a lamp. */

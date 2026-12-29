@@ -1,7 +1,7 @@
 # Mirror
 
 This repository is a snapshot of a private repository. It is synced at
-2026-12-28 23:50 UTC from commit `73f5bdc`, by `tools/mirror/sync.sh`, which
+2026-12-29 01:24 UTC from commit `f07231c`, by `tools/mirror/sync.sh`, which
 never pushes — a human reviews and pushes each sync by hand.
 
 Issues and pull requests are welcome. They are merged by hand into the

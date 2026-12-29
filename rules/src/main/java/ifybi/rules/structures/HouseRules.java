@@ -117,7 +117,10 @@ public final class HouseRules {
             }
             if (opensOntoAnotherPlot(snap, house, other, entryDoors, plotDoors, limit)) {
                 shared.add(other);
-                faults.add(Faults.sharedSpace(other));
+                if (house.bounded()) {
+                    // Past a hole every door on the street is "shared".
+                    faults.add(Faults.sharedSpace(other));
+                }
             }
         }
 
@@ -130,13 +133,17 @@ public final class HouseRules {
 
         // 4. Reachable: a lit walkable path to a road.
         Roads road = reach(cfg, snap, house, mine);
-        faults.addAll(road.faults());
+        if (house.bounded()) {
+            // Past a hole the street is "inside", so a path from the door says nothing.
+            faults.addAll(road.faults());
+        }
 
         // 5. The anchor: a bed for a House, the Job's workstation for a Workplace.
         List<Pos> anchors = anchorsIn(snap, house, anchor);
         if (withAnchor.size() >= 2) {
             faults.add(anchor.onBothSides(door));
-        } else if (withAnchor.isEmpty()) {
+        } else if (withAnchor.isEmpty() && (house.bounded() || anchors.isEmpty())) {
+            // An open house still has its bed: the hole is the fault, not the bed.
             faults.add(anchor.missing());
         }
 
@@ -343,16 +350,23 @@ public final class HouseRules {
     }
 
     /**
-     * One bounded fill per side of the door, skipping sides already covered. Sides
-     * under cover are filled first, so that when a house with a hole in it merges
+     * One bounded fill per side of the door, skipping sides already covered. The
+     * indoor side is filled first, so that when a house with a hole in it merges
      * with the outdoors the fill still starts indoors and names the hole rather
      * than the doorstep.
+     *
+     * <p>The outdoor side is the one the sky shows on, straight out from the door
+     * and past any eave ({@link Doors#opensOut}). Where that cannot tell them
+     * apart, a porch too deep or a hole just inside the door, it is the side the
+     * Plot's own sign stands on.
      */
     private static List<Fill> sides(Snapshot snap, Pos door, Set<Pos> entryDoors, int limit) {
         List<Fill> out = new ArrayList<>(2);
         Set<Pos> covered = new HashSet<>();
         List<Pos> order = new ArrayList<>(Doors.sides(door));
-        order.sort(Comparator.comparingInt(p -> snap.skyVisible(p) ? 1 : 0));
+        Pos sign = signAt(snap, door);
+        order.sort(Comparator.comparingInt((Pos p) -> Doors.opensOut(snap, door, p) ? 1 : 0)
+                .thenComparingInt(p -> sign == null ? 0 : -apart(sign, p)));
         for (Pos side : order) {
             if (covered.contains(side)) {
                 continue;
@@ -367,7 +381,27 @@ public final class HouseRules {
         return out;
     }
 
-    /** The side that holds the anchor is the Plot; otherwise the bounded one, then the biggest. */
+    /** Where the sign that marks this door stands, or null. */
+    private static Pos signAt(Snapshot snap, Pos door) {
+        for (Sign sign : snap.signs()) {
+            if (sign.isPlot() && sign.door() != null
+                    && Doors.canonical(snap, sign.door()).equals(door)) {
+                return sign.pos();
+            }
+        }
+        return null;
+    }
+
+    /** Blocks between two columns, counted along the grid. */
+    private static int apart(Pos a, Pos b) {
+        return Math.abs(a.x() - b.x()) + Math.abs(a.z() - b.z());
+    }
+
+    /**
+     * The side that holds the anchor is the Plot; otherwise the bounded one, then
+     * the biggest. When neither is bounded the first is, because {@link #sides}
+     * fills the indoor side first and size says nothing: both ran outdoors.
+     */
     private static Fill pick(List<Fill> sides, List<Fill> withAnchor) {
         if (!withAnchor.isEmpty()) {
             return withAnchor.get(0);
@@ -378,8 +412,8 @@ public final class HouseRules {
         // small interior (docs/m2/ui-notes.md, "A blocking defect found").
         return sides.stream()
                 .max(Comparator.comparing(Fill::bounded)
-                        .thenComparing((Fill f) -> !f.outdoor())
-                        .thenComparingInt(Fill::size))
+                        .thenComparing((Fill f) -> f.bounded() && !f.outdoor())
+                        .thenComparingInt(f -> f.bounded() ? f.size() : 0))
                 .orElse(null);
     }
 

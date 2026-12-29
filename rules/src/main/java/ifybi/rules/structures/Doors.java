@@ -72,6 +72,11 @@ public final class Doors {
         return false;
     }
 
+    /** True when {@code side}, a block beside the door, leads straight out to the sky. */
+    static boolean opensOut(Snapshot snap, Pos door, Pos side) {
+        return opensOnSky(snap, side, side.x() - door.x(), side.z() - door.z());
+    }
+
     /**
      * From the block beside the door, straight on until the sky, something in the
      * way, or the reach runs out. Another door is in the way even when it stands

@@ -64,6 +64,12 @@ more.
 | Roof | No floor block sees the sky | "Sky visible at x,y,z" |
 | Spawn-safe | No spawnable surface inside | Covered by Light |
 
+A house that is not enclosed is reported for the hole first: past it the fill
+runs down the street, so shared space and the road are not judged until it is
+closed, and a bed that is there is not called missing. The opening is found
+from the indoor side of the door, which is the side away from the sky or, where
+an eave shades both, away from the sign.
+
 **Capacity** is the number of Residents the House sleeps: the number of beds,
 capped at one bed per **6 floor blocks**, so a 12-block room holds two and a
 30-block house holds five. Floor blocks are counted after furniture, not
@@ -192,7 +198,8 @@ Grades 2 and 4 are the midpoints between the tabulated counts, rounded up.
 Below the Grade 1 count the Workplace fails: "Work area too small: 32
 hydrated farmland with a crop required". Every counted block **under cover**
 must be lit to 8 or more, at the block or at an open block beside it; a
-counted block open to the sky is lit by the sun. Pens and tunnels that are
+counted block open to the sky is lit by the sun. A tree's own leaves are not
+cover: a log is lit when any open block around its tree is. Pens and tunnels that are
 dark fail with "Dark at x, y, z", naming the first dark block only. A yard
 that is open fails with "Yard not sealed: opening at x, z"; a yard that does
 not touch the building fails with "Yard does not touch the building". Smith
@@ -323,3 +330,4 @@ than one.
 - 2026-09-09: Unloaded chunks read from disk; a solid block on the road breaks it.
 - 2026-09-10: Floor counted after furniture; the road a door reaches is one the road graph holds. (docs/m3/ui-notes.md 3, docs/m3/integration-notes.md)
 - 2026-12-28: A door under an eave or a porch up to 2 blocks deep is an outdoor door.
+- 2026-12-28: A tree's own leaves are not cover. An open house names its hole, even under an eave, and only what is still true beside it.

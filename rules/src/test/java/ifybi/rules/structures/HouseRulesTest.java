@@ -49,6 +49,55 @@ class HouseRulesTest {
         assertTrue(c.faults().contains("Not enclosed: opening at 0, 65, 3"), c.faults().toString());
     }
 
+    /** The plain house with its roof carried {@code deep} blocks out over the front step. */
+    private static GridSnapshot frontEave(int deep) {
+        GridSnapshot g = Grids.town(Grids.HOUSE);
+        for (int x = 1; x <= 7; x++) {
+            for (int d = 1; d <= deep; d++) {
+                g = g.with(x, 67, 5 + d, '#');
+            }
+        }
+        return g;
+    }
+
+    @Test
+    void aHouseWithAnEaveOverItsDoorPasses() {
+        assertEquals(List.of(), check(frontEave(1)).faults());
+    }
+
+    @Test
+    void aHoleInTheRoofIsNamedWhereItIsEvenUnderAnEave() {
+        // The eave covers the doorstep, so both sides of the door start in the
+        // shade; the street used to win and the report named the doorstep.
+        for (int deep = 0; deep <= 2; deep++) {
+            HouseCheck c = check(frontEave(deep).with(2, 67, 2, '.'));
+            assertEquals(List.of("Not enclosed: opening at 2, 65, 2"), c.faults(), deep + " deep");
+        }
+    }
+
+    @Test
+    void aHoleInTheRoofDoesNotLoseTheRoad() {
+        // A wide-open roof lets the fill run down the street the door opens onto.
+        GridSnapshot g = Grids.town(Grids.HOUSE);
+        for (int x = 2; x <= 6; x++) {
+            g = g.with(x, 67, 2, '.');
+        }
+        assertEquals(List.of("Not enclosed: opening at 5, 65, 2"), check(g).faults());
+    }
+
+    @Test
+    void aHoleJustInsideTheDoorIsStillTheHouses() {
+        // Straight in from the door the sky shows as soon as it does straight out.
+        HouseCheck c = check(frontEave(1).with(4, 67, 4, '.'));
+        assertEquals(List.of("Not enclosed: opening at 4, 65, 4"), c.faults());
+    }
+
+    @Test
+    void aHouseWithAHoleAndNoBedSaysBoth() {
+        HouseCheck c = check(frontEave(1).with(2, 67, 2, '.').with(4, 65, 3, '.'));
+        assertEquals(List.of("Not enclosed: opening at 2, 65, 2", "No bed"), c.faults());
+    }
+
     @Test
     void aRoofOfLeavesLetsTheFloorSeeTheSky() {
         HouseCheck c = check(Grids.town(Grids.HOUSE).with(3, 67, 3, '^'));

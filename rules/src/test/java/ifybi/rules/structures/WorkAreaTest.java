@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import ifybi.rules.Config;
 import ifybi.rules.domain.JobKind;
 import ifybi.rules.world.GridSnapshot;
+import ifybi.rules.world.Pos;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -70,6 +72,47 @@ class WorkAreaTest {
         WorkplaceCheck c = WorkplaceRules.check(cfg, cut, Work.sign(cut), JobKind.LUMBERJACK);
         assertEquals(need(JobKind.LUMBERJACK, 1) - 1, c.count());
         assertFalse(c.pass());
+    }
+
+    /**
+     * One small oak as the game grows it: five logs, two wide rings of leaves
+     * round the top of the trunk and a cap over it, at night, with or without a
+     * roof over the lot.
+     */
+    private static GridSnapshot oak(boolean roofed) {
+        List<String> bare = List.of(".......", ".......", ".......", "...x...", ".......",
+                ".......", ".......");
+        List<String> wide = List.of(".......", "..^^^..", ".^^^^^.", ".^^x^^.", ".^^^^^.",
+                "..^^^..", ".......");
+        List<String> top = List.of(".......", ".......", "..^^^..", "..^x^..", "..^^^..",
+                ".......", ".......");
+        List<String> cap = List.of(".......", ".......", "...^...", "..^^^..", "...^...",
+                ".......", ".......");
+        List<String> air = java.util.Collections.nCopies(7, ".......");
+        List<String> roof = java.util.Collections.nCopies(7, "#######");
+        List<String> ground = java.util.Collections.nCopies(7, ",,,,,,,");
+        return GridSnapshot.layers(List.of(ground, bare, bare, wide, wide, top, cap, air,
+                roofed ? roof : air)).withLight(0);
+    }
+
+    @Test
+    void anOaksOwnLeavesAreNotARoof() {
+        // The logs inside the canopy touch only logs and leaves, so no lamp could
+        // ever reach them: every ordinary tree used to fail "Dark at".
+        GridSnapshot g = oak(false);
+        for (int y = 65; y <= 69; y++) {
+            assertTrue(g.block(3, y, 3).log());
+            assertTrue(WorkplaceRules.lit(g, new Pos(3, y, 3), 8), "log at " + y);
+        }
+    }
+
+    @Test
+    void aTreeUnderARoofStillNeedsALamp() {
+        GridSnapshot g = oak(true);
+        for (int y = 65; y <= 69; y++) {
+            assertFalse(WorkplaceRules.lit(g, new Pos(3, y, 3), 8), "log at " + y);
+            assertTrue(WorkplaceRules.lit(g.withLight(8), new Pos(3, y, 3), 8), "lamp, " + y);
+        }
     }
 
     // ---- Fisher: water surface blocks, radius 12 ---------------------------
