@@ -188,20 +188,29 @@ mod sends it. No mixin was needed.
   vanilla behaviours left in, one claimed a bed or a job within a second.
 - One moved 14 blocks away walked back within ten seconds. One that cannot find
   a way back is put back after about 15.
+- One stuck in a boat, on a pillar, or in a locked cell is put back the same way.
+  If its spot has been built over, it leaves and returns once the spot is clear.
+- Visitors follow the Puppets' protection rule: a player who is not a member of
+  the town they stand in cannot hurt them, and outside any town no player can.
+  Members and monsters still can.
+- An explosion that hurts a Visitor is not a Safety incident for the town.
+- One struck by lightning is replaced, and the witch it would become is removed.
 - They come at 1,000 on the day clock and leave at 11,500, before monsters spawn.
 
 What the prototype does not do yet:
 
 - It only knows a field placed with the stamp command, and forgets it when the
-  server restarts. The `[Attraction]` sign and its saved Plot fix both.
+  server restarts. The `[Attraction]` sign and its saved Plot fix both. The Plot
+  belongs in the town's existing saved data (`TownRecord`), not in a data
+  attachment: it is part of a town, and that file already saves and loads.
 - Visitors appear and vanish on the spot. They do not walk in or out.
-- Any player can hurt them.
 - No one has watched them in a real client.
 
 ### Phase 1 is done when
 
 The template, layout, road, and Claim checks are done, in `BallfieldGameTest`.
-The Visitor checks and the walk-through in a real client are not.
+The Visitor checks are done too, except for a real server restart. The
+walk-through in a real client is not.
 
 - `/ifybi debug stamp ballfield` places the whole field on flat ground.
 - A game test confirms the bases, backstop, bleachers, stand, and cane are where
@@ -211,6 +220,9 @@ The Visitor checks and the walk-through in a real client are not.
 - Game tests confirm that Visitors appear by day, stay on the field, take no
   Resident's bed or job, do not breed, and are gone at night and after a restart.
 - Someone has walked the field in a Java client and through Geyser on Bedrock.
+  The Bedrock half needs a client between 1.21.70 and 1.21.101, the range the
+  pinned Geyser accepts ([ADR-0008](../adr/0008-pin-geyser-to-the-minecraft-version.md)).
+  An up-to-date phone cannot join.
 - `./gradlew build` and `./gradlew :mod:runGametest` pass.
 
 ## Phase 2: the crowd grows, and the town gains appeal
@@ -325,7 +337,7 @@ stand's 7 × 5 footprint leaves room for this.
 | `rules/.../residents/ArrivalRules.java` | Phase 2: add the bonus in `desirability`, the one place both arrivals and the market read it |
 | `rules/.../sim/` | Phases 2 and 3: scenarios for the bonus and the income cap |
 | `mod/.../world/PlotSigns.java` | Phase 1b: accept the `[Attraction]` sign |
-| `mod/.../` new package, and `mod/.../mixin/VillagerBreedingMixin.java` | Phase 1b: spawn, place, and remove Visitors; stop them breeding |
+| `mod/.../visitor/Visitors.java` | Phase 1b: read fields from saved Plots instead of the stamp command. No mixin is needed |
 | `mod/.../dawn/TownDawn.java` | Phase 2: compute Visitors; Phase 3: credit income |
 | `mod/.../state/TownCodecs.java` | Phase 1b: save Attraction plots; existing towns must still load |
 | `mod/.../ui/Screens.java` and `en_us.json` | Phase 2: Attraction screen, and Visitors on the Town screen |
@@ -421,3 +433,7 @@ agreement before it is built. No issue has been filed.
 - 2026-12-29: Phase 1a built and tested. The stand moved one block south to leave
   room at the counter. Other sports and upkeep added as later ideas.
 - 2026-12-29: Visitors prototyped on a stamped field, with findings.
+- 2026-12-29: Prototype reviewed against the Fabric, Geyser, and Minecraft
+  documentation. Fixed: Visitors stuck in boats or on pillars, Visitors put back
+  inside a wall, players hurting them, and explosions near them counting against
+  Safety.

@@ -199,10 +199,7 @@ public final class Visitors {
 		int roam = guest.spot.roam();
 		if (away(villager, spot) > roam + SLACK) {
 			if (++guest.lost > LOST_CHECKS) {
-				villager.getNavigation().stop();
-				villager.snapTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5,
-						villager.getYRot(), 0F);
-				guest.lost = 0;
+				putBack(level, guest, spot);
 			} else {
 				walk(villager, spot);
 			}
@@ -221,6 +218,22 @@ public final class Visitors {
 			villager.getBrain().setMemory(MemoryModuleType.LOOK_TARGET,
 					new BlockPosTracker(watch.above()));
 		}
+	}
+
+	/** Out of a boat, a pit or a locked room, and onto its spot if there is room there. */
+	private static void putBack(ServerLevel level, Guest guest, BlockPos spot) {
+		Villager villager = guest.villager;
+		guest.lost = 0;
+		if (!standable(level, spot)) {
+			// Built over. It comes back once the spot is clear again.
+			LIVE.remove(villager);
+			villager.discard();
+			guest.villager = null;
+			return;
+		}
+		villager.stopRiding();
+		villager.getNavigation().stop();
+		villager.snapTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, villager.getYRot(), 0F);
 	}
 
 	private static void sendHome(Field field) {
@@ -249,7 +262,10 @@ public final class Visitors {
 		villager.setCanPickUpLoot(false);
 		calm(villager.getBrain());
 		LIVE.add(villager);
-		level.addFreshEntity(villager);
+		if (!level.addFreshEntity(villager)) {
+			LIVE.remove(villager);
+			return null;
+		}
 		return villager;
 	}
 
@@ -269,8 +285,9 @@ public final class Visitors {
 	}
 
 	private static double away(Villager villager, BlockPos spot) {
-		return Math.max(Math.abs(villager.getX() - spot.getX() - 0.5),
-				Math.abs(villager.getZ() - spot.getZ() - 0.5));
+		return Math.max(Math.abs(villager.getY() - spot.getY()),
+				Math.max(Math.abs(villager.getX() - spot.getX() - 0.5),
+						Math.abs(villager.getZ() - spot.getZ() - 0.5)));
 	}
 
 	/** Room for a villager, with something under it. */

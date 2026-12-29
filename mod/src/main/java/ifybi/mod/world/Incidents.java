@@ -4,6 +4,7 @@ import ifybi.mod.state.Incident;
 import ifybi.mod.state.ModConfig;
 import ifybi.mod.state.TownState;
 import ifybi.mod.state.Towns;
+import ifybi.mod.visitor.Visitors;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
@@ -36,7 +37,8 @@ public final class Incidents {
 
 	public static void register() {
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
-			if (source.is(DamageTypeTags.IS_EXPLOSION)) {
+			// A Visitor's misfortune is not the Town's (docs/specs/ballfield-tourism.md).
+			if (source.is(DamageTypeTags.IS_EXPLOSION) && !Visitors.isVisitor(entity)) {
 				note(entity, Incident.EXPLOSION);
 			}
 			return true;

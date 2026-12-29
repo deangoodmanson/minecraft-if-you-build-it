@@ -25,12 +25,16 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
+import net.minecraft.world.entity.monster.Witch;
 import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -269,7 +273,118 @@ public class BallfieldGameTest {
 				.thenSucceed();
 	}
 
+	/** What players and weather can do to one: a boat, a pillar, a wall, a blow, lightning. */
+	@GameTest(structure = "ifybi:ballfield_plot", environment = "ifybi:ballfield_trouble",
+			maxTicks = 1200, setupTicks = 20)
+	public void visitorsSurviveTrouble(GameTestHelper helper) {
+		helper.setDayTime(2000);
+		ServerPlayer player = stamp(helper);
+		ServerLevel level = helper.getLevel();
+		BlockPos corner = helper.absolutePos(field(BlockPos.ZERO));
+		BlockPos far = corner.offset(30, 1, 30);
+		BlockPos plate = corner.offset(Visitors.SPOTS.get(1).at());
+		BlockPos firstBase = corner.offset(Visitors.SPOTS.get(2).at());
+		BlockPos cell = corner.offset(34, 1, 34);
+		BlockPos pillar = corner.offset(Visitors.SPOTS.get(0).at()).offset(2, 0, 0);
+		int all = Visitors.SPOTS.size();
+		List<Villager> first = new ArrayList<>();
+
+		helper.startSequence()
+				.thenWaitUntil(() -> same(helper, all, Visitors.at(level, corner).size(), "Visitors"))
+				.thenExecute(() -> {
+					first.addAll(Visitors.at(level, corner));
+					// The pitcher is left on a pillar too high to climb down from.
+					for (int y = 0; y < 8; y++) {
+						level.setBlockAndUpdate(pillar.above(y), Blocks.STONE.defaultBlockState());
+					}
+					put(first.get(0), pillar.above(8));
+					// The catcher is put in a boat, a long way from the plate.
+					Boat boat = EntityType.OAK_BOAT.create(level, EntitySpawnReason.COMMAND);
+					boat.snapTo(far.getX() + 0.5, far.getY(), far.getZ() + 0.5);
+					level.addFreshEntity(boat);
+					put(first.get(1), far);
+					helper.assertTrue(first.get(1).startRiding(boat, true),
+							Component.literal("the catcher would not board"));
+					// First base is walled in, and its own spot is built over.
+					for (int y = 0; y < 2; y++) {
+						level.setBlockAndUpdate(firstBase.above(y), Blocks.STONE.defaultBlockState());
+						for (Direction side : Direction.Plane.HORIZONTAL) {
+							level.setBlockAndUpdate(cell.relative(side).above(y),
+									Blocks.STONE.defaultBlockState());
+						}
+					}
+					put(first.get(2), cell);
+					// A stranger hits the shortstop.
+					Villager shortstop = first.get(3);
+					shortstop.hurtServer(level, level.damageSources().playerAttack(player), 5F);
+					helper.assertTrue(shortstop.getHealth() == shortstop.getMaxHealth(),
+							Component.literal("a player hurt a Visitor"));
+					// Lightning turns a villager into a witch, and copies its tags.
+					Difficulty before = level.getDifficulty();
+					level.getServer().setDifficulty(Difficulty.NORMAL, true);
+					LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level, EntitySpawnReason.COMMAND);
+					first.get(4).thunderHit(level, bolt);
+					level.getServer().setDifficulty(before, true);
+					helper.assertTrue(first.get(4).isRemoved(),
+							Component.literal("lightning did nothing, so this proves nothing"));
+				})
+				.thenExecuteAfter(5, () -> same(helper, 0, level.getEntitiesOfClass(Witch.class,
+						new AABB(corner).inflate(PLOT + 20)).size(), "witches"))
+				// Longer than a lost Visitor is left to find its own way.
+				.thenExecuteAfter(400, () -> {
+					helper.assertTrue(away(first.get(1), plate) <= 4 && !first.get(1).isPassenger(),
+							Component.literal("the catcher is still in the boat"));
+					helper.assertTrue(first.get(0).getY() < pillar.getY() + 2,
+							Component.literal("the pitcher is still on the pillar"));
+					helper.assertTrue(first.get(2).isRemoved(),
+							Component.literal("first base was put back inside the wall, or left in the cell"));
+					same(helper, all - 1, Visitors.at(level, corner).size(), "Visitors with a spot built over");
+					for (int y = 0; y < 2; y++) {
+						level.setBlockAndUpdate(firstBase.above(y), Blocks.AIR.defaultBlockState());
+					}
+				})
+				.thenExecuteAfter(60, () -> {
+					same(helper, all, Visitors.at(level, corner).size(), "Visitors once it is clear");
+					for (int y = 0; y < 8; y++) {
+						level.setBlockAndUpdate(pillar.above(y), Blocks.AIR.defaultBlockState());
+					}
+					Visitors.reset();
+				})
+				.thenSucceed();
+	}
+
+	/** An explosion that hurts a Resident is a Safety incident; one that hurts a Visitor is not. */
+	@GameTest(structure = "ifybi:hamlet", environment = "ifybi:ballfield_safety",
+			maxTicks = 400, setupTicks = 40)
+	public void harmToAVisitorIsNotTheTownsFault(GameTestHelper helper) {
+		ServerPlayer player = Scenes.setUp(helper);
+		ServerLevel level = helper.getLevel();
+		helper.startSequence()
+				.thenExecute(() -> Scenes.found(helper, player))
+				.thenWaitUntil(() -> helper.assertTrue(Scenes.town(helper) != null,
+						Component.literal("no Town was founded")))
+				.thenExecute(() -> {
+					// Tagged once it is in the world: a tagged arrival nobody holds is removed.
+					Villager visitor = helper.spawn(EntityType.VILLAGER, Scenes.HALL.above(2));
+					visitor.addTag(Visitors.TAG);
+					visitor.hurtServer(level, level.damageSources().explosion(null, null), 1F);
+					helper.assertTrue(visitor.getHealth() < visitor.getMaxHealth(),
+							Component.literal("the explosion did nothing, so this proves nothing"));
+					same(helper, 0, Scenes.town(helper).incidents.size(), "incidents from a Visitor");
+					Villager other = helper.spawn(EntityType.VILLAGER, Scenes.HALL.above(2));
+					other.hurtServer(level, level.damageSources().explosion(null, null), 1F);
+					same(helper, 1, Scenes.town(helper).incidents.size(), "incidents from anyone else");
+					visitor.discard();
+					other.discard();
+				})
+				.thenSucceed();
+	}
+
 	// ------------------------------------------------------------------ help
+
+	private static void put(Villager villager, BlockPos at) {
+		villager.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+	}
 
 	private static double away(Villager villager, BlockPos spot) {
 		return Math.max(Math.abs(villager.getX() - spot.getX() - 0.5),
@@ -281,11 +396,11 @@ public class BallfieldGameTest {
 				Visitors::isVisitor).size();
 	}
 
-	private static void stamp(GameTestHelper helper) {
-		stamp(helper, Map.of());
+	private static ServerPlayer stamp(GameTestHelper helper) {
+		return stamp(helper, Map.of());
 	}
 
-	private static void stamp(GameTestHelper helper, Map<String, Object> config) {
+	private static ServerPlayer stamp(GameTestHelper helper, Map<String, Object> config) {
 		Visitors.reset();
 		ServerPlayer player = Scenes.setUp(helper, config);
 		for (int x = 0; x < PLOT; x++) {
@@ -303,6 +418,7 @@ public class BallfieldGameTest {
 		helper.assertTrue(outcome.ok(), outcome.message());
 		helper.assertTrue(Towns.at(helper.getLevel(), corner) == null,
 				Component.literal("stamping the field founded a town"));
+		return player;
 	}
 
 	/** Field position to structure position. */

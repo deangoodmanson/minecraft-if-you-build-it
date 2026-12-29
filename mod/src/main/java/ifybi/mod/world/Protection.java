@@ -5,6 +5,7 @@ import ifybi.mod.puppet.Puppets;
 import ifybi.mod.state.ModConfig;
 import ifybi.mod.state.TownState;
 import ifybi.mod.state.Towns;
+import ifybi.mod.visitor.Visitors;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
@@ -91,15 +92,15 @@ public final class Protection {
 			return InteractionResult.PASS;
 		});
 
-		// Puppets take no damage from players who are not members.
+		// Puppets and Visitors take no damage from players who are not members.
 		AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) ->
-				puppetSafeFrom(player, entity) ? InteractionResult.FAIL : InteractionResult.PASS);
+				safeFrom(player, entity) ? InteractionResult.FAIL : InteractionResult.PASS);
 
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
 			if (!(source.getEntity() instanceof Player player)) {
 				return true;
 			}
-			return !puppetSafeFrom(player, entity);
+			return !safeFrom(player, entity);
 		});
 	}
 
@@ -146,10 +147,11 @@ public final class Protection {
 	/**
 	 * A Puppet takes no damage from a player who is not a member of its Town.
 	 * Members can still kill one, which is what {@code /town evict} is for, and
-	 * hostile mobs can always kill one, which is a Safety mechanic.
+	 * hostile mobs can always kill one, which is a Safety mechanic. A Visitor
+	 * follows the same rule for the Town it is standing in.
 	 */
-	private static boolean puppetSafeFrom(Player player, Entity entity) {
-		if (!Puppets.isPuppet(entity)) {
+	private static boolean safeFrom(Player player, Entity entity) {
+		if (!Puppets.isPuppet(entity) && !Visitors.isVisitor(entity)) {
 			return false;
 		}
 		TownState owner = PuppetService.ownerOf(entity);
