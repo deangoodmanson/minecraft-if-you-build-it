@@ -30,6 +30,8 @@ const beyond = minus(whole, 'woods', 'flag').concat('border2', 'street2');
 const schooled = beyond.concat(PARTS.school);
 const cutaway = ['mineSlab', 'street2', ...PARTS.mine, ...PARTS.shaft];
 
+const ball = PARTS.ball;
+
 const roofOff = (list) => minus(list, 'houseRoof');
 
 const COATS = { farmer: '#8a6a3a', fisher: '#3f7f7d', smith: '#5a4a6a', plain: '#7a4b3a', inspector: '#24493c', agent: '#7a2f63', outsider: '#a92a1d' };
@@ -110,6 +112,16 @@ const SCENES = {
   smith: { groups: minus(TOWN, 'smithRoof'), camera: { look: [41, 1.4, 44], from: [-16, 46], far: 25 } },
   city: { groups: TOWN, time: 'night', camera: { look: [26, 0, 40], from: [22, 38], far: 66 }, people: stroll },
   scholar: { groups: minus(CITY, 'libraryRoof'), camera: { look: [18, 2.4, 57.5], from: [152, 46], far: 26 } },
+  ballfield: { groups: ball, camera: { look: [22, 0, 29], from: [-24, 40], far: 66 },
+    people: [
+      { coat: COATS.fisher, walk: [[37, 1, 13], [16, 1, 34]] }, { coat: COATS.fisher, walk: [[39, 1, 16], [9, 1, 41]] },
+      { coat: COATS.fisher, walk: [[43, 1, 21], [22, 1, 37]] }, { coat: COATS.fisher, walk: [[27, 1, 6], [16, 1, 24]] },
+      { coat: COATS.fisher, walk: [[34, 1, 11], [29, 1, 21]] }, { coat: COATS.outsider, walk: [[41, 1, 18], [9, 1, 39]] },
+      { coat: COATS.farmer, walk: [[11, 1, 50], [12, 1, 43], [16, 1, 43], [16, 3, 45]] }, { coat: COATS.agent, walk: [[12, 1, 50], [13, 1, 43], [21, 1, 43], [21, 3, 45]] },
+      { coat: COATS.plain, walk: [[10, 1, 50], [10, 1, 44], [4, 1, 43]] },
+    ].map((p) => ({ ...p, speed: 3.4, once: true })),
+    oops: [{ label: 'Take second base away', fault: 'Ballfield: closed. Second base is missing at 24 1 26.', say: 'The town screen names the base and the spot. Everyone leaves at once, and comes back when the carpet does.',
+      groups: minus(ball, 'ballSecond'), camera: { look: [20, 0, 30], from: [-24, 44], far: 42 }, marks: [{ box: [24, 1, 26], color: RED, fill: 0.45 }] }] },
   failed: { groups: whole, time: 'night', camera: { look: [26, 0, 22], from: [44, 34], far: 58 } },
   commands: { groups: CITY, time: 'dawn', camera: { look: [26, 0, 38], from: [-26, 32], far: 78 }, people: stroll },
 };

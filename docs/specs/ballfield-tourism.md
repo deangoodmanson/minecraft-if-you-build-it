@@ -66,7 +66,8 @@ Two steps, and Phase 1 is not done until both are:
 To see it, stand on flat, open ground and run the command as an operator. The
 field appears to the south and east, with its surface one block above the ground
 you stood on. `tools/templates/make-ballfield.py` writes the template; change
-that script and rerun it, never the `.snbt`.
+that script and rerun it, never the `.snbt`. It also writes `site/ballfield.js`,
+the same field for the player guide, so the two cannot differ.
 
 ### Size
 
@@ -112,7 +113,7 @@ batter faces north-east.
 | Infield, outfield | Everywhere else in play | Grass blocks |
 | Backstop | An L behind home plate: x 7 for z 38 to 43, and z 43 for x 7 to 12; 4 high | Iron bars |
 | Bleachers | x 14 to 24, z 44 to 46 | Oak stairs, three rising rows |
-| Snack stand | x 1 to 7, z 45 to 49; counter to the north, door to the east | Oak planks and logs, slab roof, a "Snacks" sign |
+| Snack stand | x 1 to 7, z 45 to 49; counter to the north, door to the east | Oak planks and logs, a pitched spruce roof 3 blocks high, a red and cream striped wooden awning over the counter, a "Snacks" sign |
 | Light poles | (4, 8), (4, 22), (28, 46), (42, 46), (24, 3), (47, 26); 5 high | Oak log with a lantern on top |
 | Crops | Fair ground beyond 36 blocks from home plate | Sugar cane, see below |
 
@@ -155,12 +156,12 @@ belongs somewhere warmer.
 pay no rent, eat nothing from the Granary, take no job, and do not count toward
 the Resident cap.
 
-- **When:** they appear in the morning and are gone before dark.
-- **How many:** 8 at first. A fixed number in
+- **When:** they come in the morning and are gone before dark.
+- **How many:** 9 at first. A fixed number in
   Phase 1; from Phase 2 it depends on the field and the road to it.
-- **Where:** each has a spot. Five take positions on the field, two watch from
-  the bleachers, and one stands at the snack stand. They walk between nearby
-  spots now and then, so the field looks alive.
+- **Where:** each has a spot. Six are players: pitcher, catcher, batter, first
+  base, shortstop, and centre field. Two watch from the bleachers, and one stands
+  at the snack stand.
 - **Seats:** vanilla villagers cannot sit, so spectators stand on the bleachers.
 
 Villagers saved inside the template would not work. They would wander off,
@@ -171,7 +172,7 @@ manage them:
 - No bed, workstation, profession, breeding, or trading.
 - Sent back to their spot when they stray. Vanilla villagers have no simple
   "stay here" setting, so this was the riskiest part and was prototyped first.
-- Removed at dusk, when the sign is removed, and when the town dissolves. Any
+- Gone by night, when the sign is removed, and when the town dissolves. Any
   left behind by a crash are cleared at the next dawn.
 - Harm to a Visitor has no effect on Residents or Safety in Phase 1. One that is
   killed leaves its place empty until the next morning.
@@ -195,13 +196,56 @@ mod sends it. No mixin was needed.
   Members and monsters still can.
 - An explosion that hurts a Visitor is not a Safety incident for the town.
 - One struck by lightning is replaced, and the witch it would become is removed.
-- They come at 1,000 on the day clock and leave at 11,500, before monsters spawn.
+- They come at 1,000 on the day clock and start for home at 11,500. Anyone still
+  walking at 12,500 is removed, before monsters spawn near 13,000.
 
-Still missing:
+Still missing: no one has watched them in a real client.
 
-- Visitors appear and vanish on the spot. They do not walk in or out.
-- The Town screen does not mention the field.
-- No one has watched them in a real client.
+#### Coming and going
+
+- **Players come out of the sugar cane,** one a second, and walk to their
+  positions. At the end of the day they walk back into it and are gone.
+- Each one's way in is the first cane on a straight line from their position
+  toward the outfield. The line stops at a wall, at water, and at the edge of the
+  Claim, so nobody starts somewhere they cannot get in from.
+- **With no cane,** as on a small field built by hand, they walk in from as far
+  out as that line runs.
+- **People who come to watch** arrive between the snack stand and the bleachers,
+  from up to 14 blocks behind. They come from the Town Hall's direction when that
+  is behind the field, and from straight back when it is not.
+- The same happens whenever a field opens during the day: a sign just written, or
+  a base put back.
+- They vanish at once, wherever they are, when the field closes for any reason but
+  the end of the day: a missing base, no sign, no town, a server stop, or a clock
+  set to night.
+
+#### The look of a game
+
+Nobody throws, catches, or scores. Playing baseball is still not included.
+
+- The batter holds a stick, and everyone watches them. The batter watches the
+  pitcher.
+- About every ten seconds the batter turns through a swing, with the knock of wood
+  on wood. The fielders then shift to a new place near their own.
+- Every third swing is a hit, and the batter runs all four bases.
+- **Limit:** a vanilla villager's arms are folded and cannot swing. A turn of the
+  body and the sound are all a server can show without a client mod.
+
+#### On the Town screen
+
+One line, under the leases, for a town with a marked field:
+
+| State | The line says |
+|---|---|
+| Open | How many Visitors are there now |
+| End of the day | They are going home |
+| Night | Closed until morning |
+| No player near the field | Open, and Visitors come when a player is near |
+| A base is missing | Which base, its position, and to put a white carpet there |
+| A base is outside the Claim | Which base, and its position |
+
+The last two are shown as warnings, because the field stays empty until a player
+mends it.
 
 ### The sign
 
@@ -232,7 +276,8 @@ testing, without a town, and is forgotten at a restart unless a sign marks it.
 ### Phase 1 is done when
 
 The template, layout, road, and Claim checks are done, in `BallfieldGameTest`.
-The Visitor checks are done too. The restart check
+The Visitor checks are done too, with the walks in and out, the batter's run, and
+the Town screen's line. The restart check
 saves the town to disk and loads it back inside one running server; a full stop
 and start has not been tried. The walk-through in a real client is not done.
 
@@ -317,7 +362,7 @@ kept up, which is a reason not to go above 0.1 without simulating it.
   never makes up for a neglected need.
 - Game tests confirm that breaking part of the field shrinks the crowd after the
   next inspection, and that a red need empties it.
-- The Town screen shows today's Visitors and what would bring more.
+- The Town screen shows what would bring more Visitors.
 
 ## Phase 3: snack stand income
 
@@ -361,7 +406,7 @@ stand's 7 × 5 footprint leaves room for this.
 | `rules/.../sim/` | Phases 2 and 3: scenarios for the bonus and the income cap |
 | `mod/.../visitor/Visitors.java` | Phase 2: the crowd size sets how many come |
 | `mod/.../dawn/TownDawn.java` | Phase 2: compute Visitors; Phase 3: credit income |
-| `mod/.../ui/Screens.java` and `en_us.json` | Phase 2: Attraction screen, and Visitors on the Town screen |
+| `mod/.../ui/Screens.java` and `en_us.json` | Phase 2: Attraction screen. The Town screen's line is done |
 | `config/ifybi.toml` | An `[attraction]` section, from Phase 2 |
 | `docs/mechanics/` | A new mechanics document, glossary terms, and updates to 06 and 10 |
 
@@ -417,7 +462,8 @@ and yards.
 ## Not included
 
 - Playing baseball.
-- Villagers walking in from other towns. Visitors appear at the field.
+- Villagers walking in from other towns. Visitors appear in the cane, or a few
+  blocks behind the stand.
 - Named players, ghosts, dialogue, music, or branding from the movie. The
   movie's title should not appear in player-facing text.
 
@@ -431,11 +477,13 @@ Settled on 2026-12-29:
 - Villagers must be visible on the field.
 - The order of rewards: the crowd first, then appeal, then income.
 
-Still open:
+- Players build the field by hand, from a page in the player guide
+  (`site/index.html#ballfield`): what to build, a plan, a materials list, and a 3D
+  model to turn around. The template stays an operator tool for testing.
+  **Why:** building is the game, and only the bases and the sign are checked, so a
+  player is free to make the rest their own.
 
-| # | Question | Recommendation |
-|---|---|---|
-| 1 | Must players build the field themselves, or can they place it ready-made? | Build it by hand from a plan in the player guide: a materials list and layer-by-layer pictures. The template stays an operator tool for testing. |
+Nothing is open for Phase 1.
 
 ## Contribution note
 
@@ -460,3 +508,7 @@ agreement before it is built. No issue has been filed.
   Safety.
 - 2026-12-29: Phase 1b built: the `[Attraction]` sign, fields saved with their
   town, and hand-built fields of any size from 9 to 27 facing any way.
+- 2026-12-29: Visitors walk in and out, players from the cane. A batter added, with
+  swings and base running for show. The snack stand has a pitched roof and an
+  awning. The Town screen has a line for the field. The player guide has a page on
+  building one, which settles that players build it by hand.

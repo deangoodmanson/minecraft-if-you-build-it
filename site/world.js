@@ -69,6 +69,9 @@ const PAINT = {
     }
   },
   tallgrass: (g) => { for (let x = 1; x < 16; x += 2) rect(g, pick(['#5f963f', '#79b352', '#6fa84a']), x, 7 + Math.floor(rnd() * 6), 1, 12); },
+  coarse: dots(['#77553a', '#6b4b32', '#836046', '#5d402a', '#8d7258']),
+  bar: dots(['#a2a8ad', '#8f959a', '#b2b7bb']),
+  cane: (g) => { for (const x of [1, 5, 9, 13]) for (let y = 0; y < 16; y++) { rect(g, pick(['#93b85f', '#86ad54', '#a2c46e']), x, y, 2, 1); if (y % 6 === 5) rect(g, '#6d9143', x - 1, y, 4, 1); } },
   flower: (g) => { rect(g, '#5f963f', 7, 9, 2, 7); rect(g, '#e8564a', 5, 4, 6, 6); rect(g, '#ffd75e', 7, 6, 2, 2); },
   water: dots(['#3f7fcf', '#4687d6', '#3a78c6', '#4f90dc']),
   glass: (g) => { rect(g, '#dff3f5', 0, 0, 16, 16); g.clearRect(1, 1, 14, 14); g.fillStyle = 'rgba(190,230,240,.35)'; g.fillRect(1, 1, 14, 14); for (let i = 0; i < 5; i++) rect(g, '#ffffff', 3 + i, 8 - i, 1, 1); },
@@ -107,7 +110,7 @@ const PAINT = {
   chiseled: (g) => { dots(['#8c9092', '#858a8c'])(g); g.strokeStyle = '#5a5f62'; g.strokeRect(1.5, 1.5, 12, 12); g.strokeRect(4.5, 4.5, 6, 6); },
 };
 const GLOWING = new Set(['glow', 'beacon']);
-const CUTOUT = new Set(['leaves', 'wheat', 'tallgrass', 'flower']);
+const CUTOUT = new Set(['leaves', 'wheat', 'tallgrass', 'flower', 'cane']);
 const SEE_THROUGH = new Set(['water', 'glass']);
 
 // ---- models: what boxes a block is made of ------------------------------------
@@ -125,6 +128,13 @@ const MODELS = {
   wheat: () => cross('wheat', 0.9),
   tallgrass: () => cross('tallgrass', 0.8),
   flower: () => cross('flower', 0.8),
+  cane: () => cross('cane'),
+  whitecarpet: () => [box(1, 0.07, 1, 'linen', 0, -0.465, 0)],
+  slab: (b) => [box(1, 0.5, 1, b.tex, 0, -0.25, 0)],
+  bars: (b) => [box(0.1, 1, 0.1, 'bar'), ...b.arms.flatMap((side) => {
+    const [x, z] = { north: [0, -1], south: [0, 1], west: [-1, 0], east: [1, 0] }[side];
+    return [box(x ? 0.5 : 0.05, 0.05, z ? 0.5 : 0.05, 'bar', x * 0.25, 0.45, z * 0.25), ...[0.25, 0.5].map((far) => box(0.06, 1, 0.06, 'bar', x * far, 0, z * far))];
+  })],
   barrel: () => cube(sides('barrelSide', 'barrelTop')),
   hay: () => cube(sides('hay', 'hay')),
   crafting: () => cube(sides('craftSide', 'craftTop', 'planks')),
@@ -148,7 +158,7 @@ const MODELS = {
     box(0.98, 0.24, 0.56, 'linen', 0, -0.07, -0.2)],
   walltorch: () => [box(0.12, 0.55, 0.12, 'wood', 0, -0.05, 0.36), box(0.16, 0.16, 0.16, 'glow', 0, 0.28, 0.36)],
   lantern: () => [box(0.36, 0.44, 0.36, 'glow', 0, -0.25, 0), box(0.42, 0.08, 0.42, 'iron', 0, -0.46, 0), box(0.42, 0.08, 0.42, 'iron', 0, 0, 0), box(0.08, 0.14, 0.08, 'iron', 0, 0.1, 0)],
-  sign: () => [box(0.1, 0.56, 0.1, 'wood', 0, -0.22, 0), box(0.98, 0.52, 0.1, 'planks', 0, 0.24, 0)],
+  sign: (b) => b.wall ? [box(0.98, 0.52, 0.1, 'planks', 0, 0.24, -0.44)] : [box(0.1, 0.56, 0.1, 'wood', 0, -0.22, 0), box(0.98, 0.52, 0.1, 'planks', 0, 0.24, 0)],
   banner: () => [box(0.1, 1.9, 0.1, 'wood', 0, 0.45, 0), box(0.86, 0.08, 0.12, 'wood', 0, 1.36, 0), box(0.8, 1.35, 0.06, 'flag', 0, 0.68, 0.08)],
   lectern: () => [box(0.9, 0.14, 0.9, 'wood', 0, -0.43, 0), box(0.42, 0.7, 0.42, 'shelf', 0, -0.05, 0), box(0.98, 0.16, 0.8, 'planks', 0, 0.36, 0), box(0.6, 0.08, 0.5, 'linen', 0, 0.48, 0)],
   beacon: () => [box(0.7, 0.7, 0.7, 'beacon', 0, -0.1, 0)],
@@ -310,7 +320,7 @@ export function createWorld(host, { still = false } = {}) {
     t.colorSpace = THREE.SRGBColorSpace;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.5), new THREE.MeshBasicMaterial({ map: t, transparent: true }));
     const out = b.dir === 2 ? -1 : 1;
-    m.position.set(b.x, b.y + 0.24, b.z + 0.06 * out);
+    m.position.set(b.x, b.y + 0.24, b.z + (b.wall ? -0.38 : 0.06) * out);
     m.rotation.y = out < 0 ? Math.PI : 0;
     m.visible = false;
     scene.add(m);

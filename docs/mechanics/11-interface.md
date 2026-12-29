@@ -1,6 +1,6 @@
 # 11 Interface
 
-**Status:** Draft · **Owner:** Rob · **Last updated:** 2026-09-07
+**Status:** Draft · **Owner:** Rob · **Last updated:** 2026-12-29
 
 How players see and touch the mechanics. Every surface here reaches vanilla
 Java clients and Bedrock clients through Geyser, per
@@ -28,7 +28,7 @@ Bedrock players on touch controls should rarely need to type.
 
 | Screen | Opens from | Contents |
 |---|---|---|
-| **Town** | `/town`, or use the Town Hall | Border status, sealed with area against the cap or open at a position; Needs with thresholds and the largest penalty on each; the road link and Travel; households and residents; School places free and **Jobs free**; open and held Leases; active notices; the live Score with its five dimensions and next Visit; latest Review summary; buttons to every other screen |
+| **Town** | `/town`, or use the Town Hall | Border status, sealed with area against the cap or open at a position; Needs with thresholds and the largest penalty on each; the road link and Travel; households and residents; School places free and **Jobs free**; open and held Leases; the ballfield, if the town has marked one: how many Visitors are there, or why it is closed; active notices; the live Score with its five dimensions and next Visit; latest Review summary; buttons to every other screen |
 | **Plot** | Use a `[House]`, `[Work]`, or `[School]` sign | Certification status and Grade, last report, faults with positions; **Request inspection** button; for a Workplace, the Job, the building grade and the work-area grade with the Grade as the lower, capacity and workers, the work area in words, and the income or the Wage with a **Set the wage** button that opens the wage slider; for a House, the Agent's status ("Agent due in 4 days", or the Appeal and advice line), a body line with the days until an appraisal can be requested and a **Request appraisal** button that appears only once it can, since a dialog has no disabled button, the **rent slider** clamped to the range, and the current Household with its Term end and any queued price |
 | **Market** | `/town market`, or from Town | All **open** Leases on the server: town, Grade, Appeal, price, and value against the median value, where value is [05](05-leases-and-market.md)'s quality over price times Desirability; sorted by value, eight rows a page with Next and Previous. A server whose every House is let shows an empty Market, which is itself information. Read-only; it is for pricing decisions |
 | **Report** | Delivered on inspection or review; reopen from Plot or Town | The Inspector's or Reviewer's report as in [04](04-inspector.md) and [08](08-reviewer-and-scoring.md), with **Re-request** or **Apply for promotion** where applicable |
@@ -166,3 +166,4 @@ renders are.*
 - 2026-09-10: The House screen's neutral line says no advice came back and
   leaves the reason out, since a late or stale answer reads the same as no
   service. (docs/m4/integration-notes.md, correction 5)
+- 2026-12-29: The ballfield's line on the Town screen.

@@ -6,6 +6,7 @@ import ifybi.mod.state.ModConfig;
 import ifybi.mod.state.TownState;
 import ifybi.mod.state.TownStore;
 import ifybi.mod.state.Towns;
+import ifybi.mod.ui.TownAccess;
 import ifybi.mod.ui.TownAccess.Outcome;
 import ifybi.mod.visitor.Visitors;
 import ifybi.mod.world.Founding;
@@ -16,6 +17,7 @@ import ifybi.rules.structures.RoadRules;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -40,6 +42,7 @@ import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
@@ -88,6 +91,7 @@ public class BallfieldGameTest {
 					helper.assertBlockPresent(Blocks.GRASS_BLOCK, field(new BlockPos(30, 0, 20)));
 					same(helper, 44, count(helper, s -> s.is(Blocks.IRON_BARS)), "backstop bars");
 					same(helper, 33, count(helper, s -> s.is(Blocks.OAK_STAIRS)), "bleacher seats");
+					same(helper, 36, count(helper, s -> s.is(Blocks.SPRUCE_STAIRS)), "roof stairs");
 					same(helper, 7, count(helper, s -> s.is(Blocks.LANTERN)), "lanterns");
 					helper.assertBlockPresent(Blocks.OAK_WALL_SIGN, field(new BlockPos(4, 3, 44)));
 					helper.assertBlockPresent(Blocks.OAK_DOOR, field(new BlockPos(7, 1, 47)));
@@ -260,7 +264,7 @@ public class BallfieldGameTest {
 
 	/** Four carpets and a sign on bare grass, smaller than the template and facing south-west. */
 	@GameTest(structure = "ifybi:ballfield_plot", environment = "ifybi:ballfield_handbuilt",
-			maxTicks = 600, setupTicks = 20)
+			maxTicks = 1600, setupTicks = 20)
 	public void aFieldBuiltByHandCanFaceAnyWay(GameTestHelper helper) {
 		helper.setDayTime(2000);
 		ServerPlayer player = clearPlot(helper, Map.of("tiers.hamlet.searchBox", PLOT));
@@ -282,7 +286,8 @@ public class BallfieldGameTest {
 		helper.startSequence()
 				.thenWaitUntil(() -> same(helper, Visitors.SPOTS.size(),
 						Visitors.on(level, home).size(), "Visitors"))
-				.thenExecuteAfter(100, () -> {
+				// No cane here, so they walk in from the far grass: no one may be left out there.
+				.thenExecuteAfter(600, () -> {
 					List<Villager> now = Visitors.on(level, home);
 					same(helper, Visitors.SPOTS.size(), now.size(), "Visitors who stayed");
 					for (Villager villager : now) {
@@ -322,12 +327,14 @@ public class BallfieldGameTest {
 				.setValue(BedBlock.PART, BedPart.FOOT).setValue(BedBlock.FACING, Direction.NORTH));
 		helper.setBlock(composter, Blocks.COMPOSTER);
 		Set<Villager> moved = new HashSet<>();
+		Set<Integer> bases = new HashSet<>();
 		List<Villager> first = new ArrayList<>();
 
 		helper.startSequence()
 				.thenWaitUntil(() -> same(helper, Visitors.SPOTS.size(),
 						Visitors.at(level, corner).size(), "Visitors"))
 				.thenExecute(() -> first.addAll(Visitors.at(level, corner)))
+				.thenWaitUntil(() -> settled(helper, first, corner))
 				.thenExecuteFor(2400, () -> {
 					List<Villager> now = Visitors.at(level, corner);
 					helper.assertTrue(now.equals(first),
@@ -336,7 +343,18 @@ public class BallfieldGameTest {
 						Villager villager = now.get(i);
 						Visitors.Spot spot = Visitors.SPOTS.get(i);
 						double away = away(villager, corner.offset(spot.at()));
-						helper.assertTrue(away <= spot.roam() + 1.5, Component.literal(
+						if (i == Visitors.BATTER) {
+							// Off round the bases now and then, and never anywhere else.
+							BlockPos on = villager.blockPosition().subtract(corner);
+							helper.assertTrue(on.getX() >= 8 && on.getX() <= 26
+											&& on.getZ() >= 24 && on.getZ() <= 42,
+									Component.literal("the batter is at " + on.toShortString()));
+							for (int base = 0; base < 4; base++) {
+								if (away(villager, corner.offset(PLATES.get(base))) < 1.5) {
+									bases.add(base);
+								}
+							}
+						} else helper.assertTrue(away <= spot.roam() + 1.5, Component.literal(
 								"Visitor " + i + " is " + away + " from its spot"));
 						if (away > 0.9) {
 							moved.add(villager);
@@ -352,6 +370,7 @@ public class BallfieldGameTest {
 				.thenExecute(() -> {
 					helper.assertTrue(moved.size() >= 5, Component.literal(
 							"only " + moved.size() + " Visitors moved about"));
+					same(helper, 4, bases.size(), "bases the batter touched");
 					for (BlockPos bait : List.of(bed, composter)) {
 						same(helper, 1, level.getPoiManager().getFreeTickets(helper.absolutePos(bait)),
 								"free places at the bait");
@@ -360,9 +379,110 @@ public class BallfieldGameTest {
 				.thenSucceed();
 	}
 
+	/**
+	 * Players step out of the cane and go back into it; people who came to watch
+	 * come from behind the plate. Nobody appears or vanishes in the open.
+	 */
+	@GameTest(structure = "ifybi:ballfield_plot", environment = "ifybi:ballfield_entrances",
+			maxTicks = 2400, setupTicks = 20)
+	public void playersComeOutOfTheCaneAndGoBackIntoIt(GameTestHelper helper) {
+		helper.setDayTime(2000);
+		stamp(helper);
+		ServerLevel level = helper.getLevel();
+		BlockPos corner = helper.absolutePos(field(BlockPos.ZERO));
+		Map<Villager, BlockPos> first = new LinkedHashMap<>();
+		Map<Villager, BlockPos> last = new LinkedHashMap<>();
+		Runnable watch = () -> Visitors.at(level, corner).forEach(villager -> {
+			first.putIfAbsent(villager, villager.blockPosition());
+			last.put(villager, villager.blockPosition());
+		});
+
+		helper.startSequence()
+				.thenWaitUntil(() -> {
+					watch.run();
+					same(helper, Visitors.SPOTS.size(), first.size(), "Visitors");
+				})
+				.thenExecute(() -> inTheirEntrances(helper, corner, List.copyOf(first.values()), 0.5))
+				.thenExecute(() -> helper.assertTrue(Visitors.at(level, corner).get(Visitors.BATTER)
+						.getMainHandItem().is(Items.STICK), Component.literal("the batter has no bat")))
+				.thenWaitUntil(() -> settled(helper, Visitors.at(level, corner), corner))
+				.thenExecute(() -> helper.setDayTime(11600))
+				.thenWaitUntil(() -> {
+					watch.run();
+					same(helper, 0, tagged(level, corner), "Visitors still walking off");
+				})
+				// Reached, not timed out: the clock is stopped in this test.
+				.thenExecute(() -> {
+					same(helper, Visitors.SPOTS.size(), first.size(), "Visitors all day");
+					inTheirEntrances(helper, corner, List.copyOf(last.values()), 2.5);
+				})
+				.thenSucceed();
+	}
+
+	private static void inTheirEntrances(GameTestHelper helper, BlockPos corner, List<BlockPos> seen,
+			double near) {
+		ServerLevel level = helper.getLevel();
+		for (int i = 0; i < seen.size(); i++) {
+			BlockPos at = seen.get(i);
+			Visitors.Spot spot = Visitors.SPOTS.get(i);
+			int reach = (int) near;
+			boolean cane = BlockPos.betweenClosedStream(at.offset(-reach, 0, -reach), at.offset(reach, 0, reach))
+					.anyMatch(p -> level.getBlockState(p).is(Blocks.SUGAR_CANE));
+			String where = "Visitor " + i + " came or went at " + at.subtract(corner).toShortString();
+			if (spot.from() != null) {
+				helper.assertTrue(cane, Component.literal(where + ", in the open"));
+			} else {
+				helper.assertTrue(at.getZ() - corner.getZ() >= 49, Component.literal(where));
+			}
+		}
+	}
+
+	/** What the Town screen says about the field, whatever state it is in. */
+	@GameTest(structure = "ifybi:ballfield_plot", environment = "ifybi:ballfield_screen",
+			maxTicks = 1200, setupTicks = 20)
+	public void theTownScreenSaysHowTheFieldIs(GameTestHelper helper) {
+		helper.setDayTime(2000);
+		ServerPlayer player = stamp(helper, Map.of("tiers.hamlet.searchBox", PLOT));
+		ServerLevel level = helper.getLevel();
+		TownState town = town(helper, player);
+		BlockPos home = helper.absolutePos(field(HOME));
+		BlockPos second = field(PLATES.get(2));
+		BlockPos secondAt = helper.absolutePos(second);
+		BlockPos sign = field(HOME).offset(-1, 0, -3);
+		helper.assertTrue(line(town).isEmpty(), Component.literal("a line for a field no sign marks"));
+		helper.setBlock(sign, Blocks.OAK_SIGN);
+		Scenes.sign(helper, player, sign, "[Attraction]");
+
+		helper.startSequence()
+				.thenWaitUntil(() -> same(helper, Visitors.SPOTS.size(),
+						Visitors.on(level, home).size(), "Visitors"))
+				.thenExecute(() -> says(helper, town, false, "open, " + Visitors.SPOTS.size() + " Visitors"))
+				.thenExecute(() -> helper.setBlock(second, Blocks.AIR))
+				.thenExecute(() -> says(helper, town, true, "Second base is missing at "
+						+ secondAt.getX() + " " + secondAt.getY() + " " + secondAt.getZ()))
+				.thenExecute(() -> helper.setBlock(second, Blocks.WHITE_CARPET))
+				.thenExecute(() -> helper.setDayTime(12000))
+				.thenExecute(() -> says(helper, town, false, "going home"))
+				.thenExecute(() -> helper.setDayTime(18000))
+				.thenExecute(() -> says(helper, town, false, "closed for the night"))
+				.thenExecute(() -> Towns.remove(town.id))
+				.thenExecuteAfter(40, () -> same(helper, 0, tagged(level, home), "Visitors to no town"))
+				.thenSucceed();
+	}
+
+	private static List<TownAccess.AttractionLine> line(TownState town) {
+		return TownAccess.get().attractions(town.town);
+	}
+
+	private static void says(GameTestHelper helper, TownState town, boolean broken, String words) {
+		List<TownAccess.AttractionLine> lines = line(town);
+		helper.assertTrue(lines.size() == 1 && lines.get(0).broken() == broken
+				&& lines.get(0).text().contains(words), Component.literal("wanted \"" + words + "\", got " + lines));
+	}
+
 	/** A shoved Visitor walks back, dusk empties the field, and strays are removed. */
 	@GameTest(structure = "ifybi:ballfield_plot", environment = "ifybi:ballfield_day",
-			maxTicks = 1600, setupTicks = 20)
+			maxTicks = 3200, setupTicks = 20)
 	public void visitorsComeBackAndGoHome(GameTestHelper helper) {
 		helper.setDayTime(2000);
 		stamp(helper);
@@ -374,6 +494,7 @@ public class BallfieldGameTest {
 		helper.startSequence()
 				.thenWaitUntil(() -> same(helper, Visitors.SPOTS.size(),
 						Visitors.at(level, corner).size(), "Visitors"))
+				.thenWaitUntil(() -> settled(helper, Visitors.at(level, corner), corner))
 				.thenExecute(() -> Visitors.at(level, corner).get(3)
 						.snapTo(far.getX() + 0.5, far.getY(), far.getZ() + 0.5))
 				// Ten seconds: long enough to walk 14 blocks, too short to be put back.
@@ -387,7 +508,11 @@ public class BallfieldGameTest {
 				.thenExecuteAfter(100, () -> same(helper, Visitors.SPOTS.size() - 1,
 						Visitors.at(level, corner).size(), "Visitors after a death"))
 				.thenExecute(() -> helper.setDayTime(12000))
-				.thenExecuteAfter(40, () -> same(helper, 0, tagged(level, corner), "Visitors at dusk"))
+				// They walk off, so they are still about after two seconds, and then they are not.
+				.thenExecuteAfter(40, () -> helper.assertTrue(tagged(level, corner) > 0,
+						Component.literal("they vanished instead of walking off")))
+				.thenWaitUntil(() -> same(helper, 0, tagged(level, corner), "Visitors at dusk"))
+				.thenExecuteAfter(100, () -> same(helper, 0, tagged(level, corner), "Visitors come back at dusk"))
 				// What a crash would leave behind: a tagged villager nobody holds.
 				.thenExecute(() -> {
 					Villager stray = EntityType.VILLAGER.create(level, EntitySpawnReason.COMMAND);
@@ -399,6 +524,12 @@ public class BallfieldGameTest {
 				.thenExecute(() -> helper.setDayTime(26000))
 				.thenWaitUntil(() -> same(helper, Visitors.SPOTS.size(),
 						Visitors.at(level, corner).size(), "Visitors the next morning"))
+				// Night falls at once, as after /time set night: nobody is left walking in the dark.
+				.thenExecute(() -> helper.setDayTime(26000 + 10600))
+				.thenExecuteAfter(40, () -> same(helper, 0, tagged(level, corner), "Visitors at night"))
+				.thenExecute(() -> helper.setDayTime(50000))
+				.thenWaitUntil(() -> same(helper, Visitors.SPOTS.size(),
+						Visitors.at(level, corner).size(), "Visitors on the third morning"))
 				// Without its home plate it is not a field any more.
 				.thenExecute(() -> helper.setBlock(field(HOME), Blocks.AIR))
 				.thenExecuteAfter(40, () -> same(helper, 0, tagged(level, corner),
@@ -408,7 +539,7 @@ public class BallfieldGameTest {
 
 	/** What players and weather can do to one: a boat, a pillar, a wall, a blow, lightning. */
 	@GameTest(structure = "ifybi:ballfield_plot", environment = "ifybi:ballfield_trouble",
-			maxTicks = 1200, setupTicks = 20)
+			maxTicks = 2000, setupTicks = 20)
 	public void visitorsSurviveTrouble(GameTestHelper helper) {
 		helper.setDayTime(2000);
 		ServerPlayer player = stamp(helper);
@@ -424,6 +555,7 @@ public class BallfieldGameTest {
 
 		helper.startSequence()
 				.thenWaitUntil(() -> same(helper, all, Visitors.at(level, corner).size(), "Visitors"))
+				.thenWaitUntil(() -> settled(helper, Visitors.at(level, corner), corner))
 				.thenExecute(() -> {
 					first.addAll(Visitors.at(level, corner));
 					// The pitcher is left on a pillar too high to climb down from.
@@ -517,6 +649,17 @@ public class BallfieldGameTest {
 
 	private static void put(Villager villager, BlockPos at) {
 		villager.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+	}
+
+	/** Everyone has walked in and is where they belong; the batter may be off round the bases. */
+	private static void settled(GameTestHelper helper, List<Villager> now, BlockPos corner) {
+		same(helper, Visitors.SPOTS.size(), now.size(), "Visitors");
+		for (int i = 0; i < now.size(); i++) {
+			Visitors.Spot spot = Visitors.SPOTS.get(i);
+			double away = away(now.get(i), corner.offset(spot.at()));
+			helper.assertTrue(away <= (i == Visitors.BATTER ? 1.5 : spot.roam() + 1), Component.literal(
+					"Visitor " + i + " is still " + away + " from its spot"));
+		}
 	}
 
 	private static double away(Villager villager, BlockPos spot) {

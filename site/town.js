@@ -6,6 +6,8 @@
 // visible blocks share a cell, the one defined later wins, which is how a road
 // replaces grass and a window replaces a wall.
 
+import { BALLFIELD } from './ballfield.js';
+
 export const SIZE = { x: 56, z: 80 };
 export const HALL = [26, 1, 18];
 
@@ -408,6 +410,40 @@ home('homeD', 30, 33, 'whiteplanks', 'roof', 55, 1);
 home('homeE', 38, 41, 'redplanks', 'darkroof', 55, 1);
 home('homeF', 6, 9, 'planks', 'roof', 55, 1);
 
+// ---- a ballfield, on ground of its own: no slide shows it beside the town ----
+
+const FIELD_TYPES = {
+  grass_block: 'grass', coarse_dirt: 'coarse', white_carpet: 'whitecarpet', water: 'waterTop',
+  sugar_cane: 'cane', oak_planks: 'planks', oak_log: 'log', iron_bars: 'bars', oak_stairs: 'stair',
+  spruce_stairs: 'stair', spruce_slab: 'slab', mangrove_slab: 'slab', birch_slab: 'slab',
+  oak_wall_sign: 'sign', oak_door: 'door', crafting_table: 'crafting',
+};
+const FIELD_TEX = { oak_stairs: 'planks', spruce_stairs: 'floor', spruce_slab: 'floor', mangrove_slab: 'redplanks', birch_slab: 'whiteplanks' };
+const FACING = { north: 0, west: 1, south: 2, east: 3 };
+{
+  const [w, h, d] = BALLFIELD.size;
+  for (let y = 0; y < h; y++) each(0, w - 1, 0, d - 1, (x, z) => {
+    const state = BALLFIELD.palette[BALLFIELD.layers[y][z][x]];
+    if (!state) return;
+    const name = state.split('{')[0];
+    if (name === 'oak_door' && state.includes('half:upper')) return; // the lower half draws both
+    const stand = x < 9 && z > 43;
+    const part = name === 'grass_block' || name === 'coarse_dirt' ? 'Ground' : name === 'white_carpet' ? (x === 24 && z === 26 ? 'Second' : 'Bases')
+      : name === 'sugar_cane' || name === 'water' ? 'Crops' : name === 'iron_bars' ? 'Backstop'
+      : stand ? (y > 3 && name !== 'lantern' ? 'Roof' : 'Stand') : z > 43 && x > 13 && x < 25 ? 'Bleachers' : 'Poles';
+    const facing = /facing:(\w+)/.exec(state)?.[1];
+    within('ball' + part, () => put(FIELD_TYPES[name] || name, x, y, z, {
+      dir: name === 'oak_door' ? 3 : FACING[facing] ?? 0, tex: FIELD_TEX[name],
+      ...(name === 'oak_wall_sign' && { text: ['Snacks'], wall: true }),
+      ...(name === 'iron_bars' && { arms: Object.keys(FACING).filter((s) => state.includes(s + ':true')) }),
+    }));
+    if (y === 0 && (x === 0 || z === 0 || x === w - 1 || z === d - 1)) {
+      within('ballGround', () => { for (let deep = -1; deep > -4; deep--) put(deep < -2 ? 'stone' : 'dirt', x, deep, z); });
+    }
+  });
+  within('ballSign', () => put('sign', ...BALLFIELD.sign, { text: ['[Attraction]', 'baseball'] }));
+}
+
 export const BLOCKS = blocks;
 
 const shell = (g) => [g + 'Floor', g + 'Walls', g + 'Door', g + 'Roof'];
@@ -424,6 +460,7 @@ export const PARTS = {
   tall: [...shell('tall'), 'tallInside'],
   smith: [...shell('smith'), 'smithInside'],
   library: [...shell('library'), 'libraryInside'],
+  ball: ['Ground', 'Bases', 'Second', 'Crops', 'Backstop', 'Bleachers', 'Stand', 'Roof', 'Poles', 'Sign'].map((g) => 'ball' + g),
   suburbs: ['homeD', 'homeE', 'homeF'].flatMap(shell),
 };
 
@@ -451,7 +488,7 @@ export function visible(groups) {
 
 const CLEAR = new Set(['water', 'waterTop', 'leaves', 'fence', 'gate', 'banner', 'lectern', 'chest', 'sign',
   'lantern', 'door', 'bed', 'walltorch', 'glass', 'carpet', 'gap', 'composter', 'wheat', 'flower',
-  'tallgrass', 'cobblewall', 'beacon', 'rail', 'ladder', 'brewing', 'anvil']);
+  'tallgrass', 'cane', 'bars', 'whitecarpet', 'slab', 'cobblewall', 'beacon', 'rail', 'ladder', 'brewing', 'anvil']);
 const GLOW = { lantern: 15, walltorch: 14, beacon: 15 };
 
 /** Block light at night, spreading one less per step, as the game does it. */

@@ -473,6 +473,51 @@
   <p class="tip">You never drop back a level. But if food, safety or shelter stays red for 7 days, rents fall to Hamlet prices and nobody new arrives until you fix it.</p>
 </section>
 
+<section id="ballfield" data-part="Just for fun" data-title="Build a ballfield">
+  <h2>Build a ballfield, and they will visit</h2>
+  <p>Players step out of the cane in the morning, and villagers come to watch. They go home before dark. They take no homes, jobs or food.</p>
+  <p>The game checks only the carpets and the sign. The rest is how this field looks, so change it as you like.</p>
+  <ol class="reqs">
+    <li data-at="17,1.6,33" data-see="10,1,26,15,1,15"><b>Four white carpets in a level square</b><span>9 to 27 blocks from one to the next, all inside your Border. This field uses 14. Run the square along the block grid, not at a slant.</span></li>
+    <li data-at="9,2.2,37" data-see="9,1,37"><b>A sign near home plate</b><span>First line <code>[Attraction]</code>, second line <code>baseball</code>. Within 8 blocks, and closer to home plate than to any other base: that is how the game knows which base is home.</span></li>
+    <li data-at="5,1.2,30"><b>Open ground for the players</b><span>First base is on the batter’s right. Keep their places clear and the ground flat.</span></li>
+    <li data-at="10,1.4,33" data-see="10,0,26,1,1,15"><b>Coarse dirt between the bases</b><span>Not gravel or a dirt path: the game would take those for a road.</span></li>
+    <li data-at="40,3.6,8" data-see="34,1,0,17,3,17"><b>Sugar cane past the outfield</b><span>Rows of cane, water, cane, 36 blocks from home plate. The players come out of the nearest cane. With none, they walk in from the grass.</span></li>
+    <li data-at="7,4.6,41" data-see="7,1,38,6,4,6"><b>An iron bar backstop</b><span>Behind home plate and 4 high. Leave both ends open.</span></li>
+    <li data-at="19,4.2,46" data-see="14,1,44,11,3,3"><b>Bleachers: three rows of stairs</b><span>With no bleachers, people stand on the grass.</span></li>
+    <li data-at="4,7,47" data-see="0,0,44,9,7,6"><b>A snack stand</b><span>A 7 by 5 hut, open at the front above the counter. Use a chest and a crafting table. A barrel or a smoker is a workplace, and your own villagers would claim it.</span></li>
+  </ol>
+  <svg class="plan" viewBox="0 0 51 51" role="img" aria-label="The field from above. Home plate is near the bottom left corner. First base is 14 blocks to its right and third base 14 blocks above it. Cane fills the top right, beyond a curve 36 blocks from home plate. The backstop, snack stand and bleachers are along the bottom.">
+    <path fill="#79a94f" d="M0 0h51v51H0z"/>
+    <path fill="#a9c46c" stroke="#5e7d2f" stroke-width=".4" d="M12 0h39v44H46.8A36.5 36.5 0 0 0 12 4z"/>
+    <path fill="none" stroke="#6b4b32" d="M10.5 40.5h14v-14h-14z"/>
+    <path fill="#6b4b32" d="M9 39h3v3H9zM15 33h3v3h-3z"/>
+    <path fill="#fff" d="M10 40h1v1h-1zM24 40h1v1h-1zM24 26h1v1h-1zM10 26h1v1h-1zM16 34h1v1h-1z"/>
+    <path fill="none" stroke="#4a4d52" stroke-width=".7" d="M7.5 38v5.5H13"/>
+    <path fill="#8a5f38" d="M1 45h7v5H1z"/><path fill="#b98f56" d="M14 44h11v3H14z"/>
+    <path fill="#ffcf3f" d="M9 37h1v1H9z"/>
+    <path fill="#3b2b18" d="M4 8h1v1H4zM4 22h1v1H4zM28 46h1v1h-1zM42 46h1v1h-1zM24 3h1v1h-1zM47 26h1v1h-1z"/>
+    <g font-size="2" font-family="IBM Plex Sans,sans-serif" font-weight="600" fill="#17210f">
+      <text x="12.4" y="42.9">home</text><text x="25.6" y="41.4">first</text><text x="25.6" y="26.6">second</text><text x="4.2" y="26.6">third</text>
+      <text x="17.6" y="35.6">mound</text><text x="1.4" y="36.6">sign</text><text x="37" y="9">sugar cane</text>
+      <text x="1.8" y="48.2" fill="#fff">stand</text><text x="15" y="46.2">bleachers</text><text x="14" y="25">14 blocks</text><text x="26" y="33">36 to the cane</text>
+    </g>
+  </svg>
+  <table>
+    <thead><tr><th>For this field</th><th>You need</th></tr></thead>
+    <tbody>
+      <tr><td>Bases and mound</td><td>5 white carpets, 71 coarse dirt, 1 sign</td></tr>
+      <tr><td>Backstop</td><td>44 iron bars</td></tr>
+      <tr><td>Bleachers</td><td>33 oak stairs, 33 oak planks</td></tr>
+      <tr><td>Snack stand</td><td>86 oak planks, 12 oak logs, 36 spruce stairs, 9 spruce slabs, 5 slabs in two colours for the awning, a door, a sign, a lantern, a chest, a crafting table</td></tr>
+      <tr><td>Six light poles</td><td>30 oak logs, 6 lanterns</td></tr>
+      <tr><td>Cane</td><td>418 sugar cane to plant, and a bucket for 197 blocks of water</td></tr>
+    </tbody>
+  </table>
+  <div class="oops"></div>
+  <p class="tip">The whole field is 51 by 51: 2,601 of the 6,400 blocks a Hamlet may enclose. A field that size cannot be fully lit, so keep it more than 16 blocks from your houses. The sign works once for each town, and <code>/town</code> shows how the field is doing.</p>
+</section>
+
 <section id="failed" data-part="Look it up" data-title="Fix a failed report">
   <h2>What does this fault mean?</h2>
   <p><label for="find">Type a word from your report:</label></p>
@@ -519,6 +564,7 @@
       <tr><td><code>[Notice]</code></td><td>On any block</td></tr>
       <tr><td><code>[School]</code></td><td>Touching the front door (Village)</td></tr>
       <tr><td><code>[Mine]</code> + product</td><td>Touching the mine's front door (Village)</td></tr>
+      <tr><td><code>[Attraction]</code></td><td>Within 8 blocks of a <a href="#ballfield">ballfield</a>'s home plate</td></tr>
       <tr><td><code>[Output]</code>, <code>[Supplies]</code></td><td>On a chest by the mine's sign</td></tr>
     </tbody>
   </table></div>

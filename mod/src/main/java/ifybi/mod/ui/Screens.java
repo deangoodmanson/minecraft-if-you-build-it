@@ -1,6 +1,7 @@
 package ifybi.mod.ui;
 
 import ifybi.mod.state.ModConfig;
+import ifybi.mod.ui.TownAccess.AttractionLine;
 import ifybi.mod.ui.TownAccess.BuildingCount;
 import ifybi.mod.ui.TownAccess.Employment;
 import ifybi.mod.ui.TownAccess.Fee;
@@ -97,6 +98,10 @@ public final class Screens {
 				town.tier().residentCap(config))));
 		body.add(Dialogs.plain(jobsLine(access.employment(town))));
 		body.add(Dialogs.plain(leaseLine(town)));
+
+		for (AttractionLine field : access.attractions(town)) {
+			body.add(field.broken() ? Dialogs.warn(field.text()) : Dialogs.plain(field.text()));
+		}
 
 		for (String notice : noticeTexts(access.notices(town))) {
 			body.add(Dialogs.bad(notice));

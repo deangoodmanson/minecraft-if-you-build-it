@@ -10,7 +10,7 @@ committed .snbt unchanged. Edit this file, never the .snbt.
 x runs east, z runs south, y 0 is the playing surface. The batter faces
 north-east: first base is due east of home plate and third base is due north.
 """
-from collections import deque
+from collections import Counter, deque
 from pathlib import Path
 
 DATA_VERSION = 4440  # Minecraft 1.21.8, as every other template
@@ -23,8 +23,12 @@ OUTFIELD = 36   # from home plate to the crops
 POLES = [(4, 8), (4, 22), (28, 46), (42, 46), (24, 3), (47, 26)]
 POLE_HEIGHT = 5
 
+# The sign that makes it a town's. Not in the template: a player writes it.
+TOWN_SIGN = (9, 1, 37)
+
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "mod/src/main/resources/data/ifybi/structure/ballfield.snbt"
+GUIDE = ROOT / "site/ballfield.js"
 
 GRASS = "minecraft:grass_block{snowy:false}"
 DIRT = "minecraft:coarse_dirt"
@@ -37,7 +41,9 @@ LANTERN = "minecraft:lantern{hanging:false,waterlogged:false}"
 HANGING_LANTERN = "minecraft:lantern{hanging:true,waterlogged:false}"
 # A stair faces its high side: these rise southward, away from the field.
 SEAT = "minecraft:oak_stairs{facing:south,half:bottom,shape:straight,waterlogged:false}"
-ROOF = "minecraft:oak_slab{type:bottom,waterlogged:false}"
+RIDGE = "minecraft:spruce_slab{type:bottom,waterlogged:false}"
+# Red and cream by turns, as a striped awning; both are wood.
+AWNING = ["minecraft:%s_slab{type:bottom,waterlogged:false}" % w for w in ("mangrove", "birch")]
 SIGN = "minecraft:oak_wall_sign{facing:north,waterlogged:false}"
 
 blocks = {}
@@ -137,6 +143,11 @@ def bleachers():
             put(x, step + 1, 44 + step, SEAT)
 
 
+def roof_stair(high):
+    return ("minecraft:spruce_stairs{facing:" + high
+            + ",half:bottom,shape:straight,waterlogged:false}")
+
+
 def snack_stand():
     """Walls x 1..7, z 45..49; the counter faces the field, the door the bleachers.
 
@@ -151,8 +162,19 @@ def snack_stand():
                 for y in range(1, 4):
                     put(x, y, z, LOG if corner else PLANKS)
             put(x, 0, z, PLANKS)
-        for z in range(44, 50):
-            put(x, 4, z, ROOF)
+    # A pitched roof along x, one block over the wall at each end: two rows of
+    # stairs up each side to a ridge of slabs, and planks to close the ends.
+    for x in range(9):
+        for step in range(2):
+            put(x, 4 + step, 45 + step, roof_stair("south"))
+            put(x, 4 + step, 49 - step, roof_stair("north"))
+        put(x, 6, 47, RIDGE)
+    for x in (1, 7):
+        for z in range(46, 49):
+            put(x, 4, z, PLANKS)
+        put(x, 5, 47, PLANKS)
+    for x in range(2, 7):
+        put(x, 4, 44, AWNING[x % 2])
     for x in range(3, 6):
         del blocks[(x, 2, 45)]  # the serving window; the wall below is the counter
     for y, half in ((1, "lower"), (2, "upper")):
@@ -161,7 +183,7 @@ def snack_stand():
     put(2, 1, 48, "minecraft:crafting_table")
     put(3, 1, 48, "minecraft:chest{facing:north,type:single,waterlogged:false}",
         '{id:"minecraft:chest",Items:[]}')
-    put(4, 3, 47, HANGING_LANTERN)
+    put(4, 5, 47, HANGING_LANTERN)
     blank = "'\"\"'"
     text = lambda line: ("{has_glowing_text:0b,color:\"black\",messages:["
                          + ",".join((blank, line, blank, blank)) + "]}")
@@ -193,6 +215,33 @@ def write():
     print(f"{OUT.relative_to(ROOT)}: {len(order)} blocks, {len(palette)} states")
 
 
+def write_guide():
+    """The same field for the player guide's 3D scene, one letter a block."""
+    names = list(dict.fromkeys(blocks[p] for p in sorted(blocks)))
+    assert len(names) <= 26
+    letter = {s: chr(97 + i) for i, s in enumerate(names)}
+    lines = ["// Written by tools/templates/make-ballfield.py; edit that, not this.",
+             "// One string a row of z, one letter a block of x, '.' for air.",
+             "export const BALLFIELD = {",
+             f"  size: [{SIZE}, {HEIGHT}, {SIZE}],",
+             f"  sign: {list(TOWN_SIGN)},", "  palette: {"]
+    lines += [f"    {letter[s]}: '{s.removeprefix('minecraft:')}'," for s in names]
+    lines += ["  },", "  layers: ["]
+    for y in range(HEIGHT):
+        lines.append("    [")
+        for z in range(SIZE):
+            row = "".join(letter.get(blocks.get((x, y, z)), ".") for x in range(SIZE))
+            lines.append(f"      '{row.rstrip('.')}',")
+        lines.append("    ],")
+    lines += ["  ],", "};"]
+    GUIDE.write_text("\n".join(lines) + "\n")
+    print(f"{GUIDE.relative_to(ROOT)}")
+    # What a player has to gather, for the guide's list.
+    counts = Counter(s.split("{")[0].removeprefix("minecraft:") for s in blocks.values())
+    for name, n in counts.most_common():
+        print(f"{n:6} {name}")
+
+
 if __name__ == "__main__":
     ground()
     diamond()
@@ -202,3 +251,4 @@ if __name__ == "__main__":
     snack_stand()
     poles()
     write()
+    write_guide()

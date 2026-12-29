@@ -422,6 +422,17 @@ public interface TownAccess {
 
 	LinkInfo link(Town town);
 
+	/**
+	 * One marked field, already in words
+	 * (docs/specs/ballfield-tourism.md, "On the Town screen").
+	 *
+	 * @param broken nobody will come until a player mends it, unlike at night
+	 */
+	record AttractionLine(boolean broken, String text) {
+	}
+
+	List<AttractionLine> attractions(Town town);
+
 	/** Buildings against the per-Tier cap ([09], the ladder table; [03], "Buildings"). */
 	record BuildingCount(int count, int cap) {
 	}

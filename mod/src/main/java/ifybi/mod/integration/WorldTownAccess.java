@@ -14,6 +14,7 @@ import ifybi.mod.ui.Screens;
 import ifybi.mod.ui.Surfaces;
 import ifybi.mod.ui.Templates;
 import ifybi.mod.ui.TownAccess;
+import ifybi.mod.ui.TownAccess.AttractionLine;
 import ifybi.mod.ui.TownAccess.BuildingCount;
 import ifybi.mod.ui.TownAccess.Fee;
 import ifybi.mod.ui.TownAccess.LinkInfo;
@@ -23,6 +24,7 @@ import ifybi.mod.ui.TownAccess.NeedPenalty;
 import ifybi.mod.ui.TownAccess.NoticeLine;
 import ifybi.mod.ui.TownAccess.Requirement;
 import ifybi.mod.ui.TownAccess.WorkplaceInfo;
+import ifybi.mod.visitor.Visitors;
 import ifybi.mod.world.ClaimEntryEvents;
 import ifybi.mod.world.Containers;
 import ifybi.mod.world.Leases;
@@ -734,6 +736,30 @@ public final class WorldTownAccess implements TownAccess {
 		}
 
 		return out;
+	}
+
+	@Override
+	public List<AttractionLine> attractions(Town town) {
+		TownState state = state(town);
+		ServerLevel level = state == null ? null : DawnLoop.levelOf(Towns.server(), state);
+		if (level == null) {
+			return List.of();
+		}
+		return state.attractions.stream().map(marked -> {
+			Visitors.Report report = Visitors.report(level, state.id, marked.diamond());
+			String text = switch (report.state()) {
+				case OPEN -> report.count() == 0 ? Lang.raw("ifybi.town.field.empty")
+						: Lang.raw("ifybi.town.field.open", report.count());
+				case LEAVING -> Lang.raw("ifybi.town.field.leaving");
+				case NIGHT -> Lang.raw("ifybi.town.field.night");
+				case UNSEEN -> Lang.raw("ifybi.town.field.unseen");
+				case BASE_MISSING -> Lang.raw("ifybi.town.field.missing",
+						Lang.raw("ifybi.town.field.base." + report.base()), at(report.where()));
+				case BASE_OUTSIDE -> Lang.raw("ifybi.town.field.outside",
+						Lang.raw("ifybi.town.field.base." + report.base()), at(report.where()));
+			};
+			return new AttractionLine(report.broken(), text);
+		}).toList();
 	}
 
 	@Override
