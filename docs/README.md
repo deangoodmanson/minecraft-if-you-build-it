@@ -23,8 +23,8 @@ decision is a new ADR that supersedes the old one.
 Proposed features that are not game rules yet, in [specs/](specs/):
 
 - [Ballfield and Tourism](specs/ballfield-tourism.md): a baseball field that
-  draws visitors to a town. The field exists as a debug template; the rest is a
-  proposal.
+  draws visitors to a town. The field, its `[Attraction]` sign, and its visitors are
+  built; the rewards are a proposal.
 
 ## Conventions
 

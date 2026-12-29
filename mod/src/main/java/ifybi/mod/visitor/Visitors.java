@@ -1,15 +1,25 @@
 package ifybi.mod.visitor;
 
 import com.google.common.collect.ImmutableList;
+import ifybi.mod.reader.SnapshotReader;
+import ifybi.mod.state.Attraction;
+import ifybi.mod.state.TownState;
+import ifybi.mod.state.Towns;
+import ifybi.mod.world.PlotSigns;
+import ifybi.rules.attraction.Diamond;
+import ifybi.rules.world.Pos;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
+import java.util.function.Predicate;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
@@ -25,9 +35,10 @@ import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
 
 /**
- * Prototype: the villagers on the ballfield
+ * The villagers on the ballfield
  * (docs/specs/ballfield-tourism.md, "Visitors on the field").
  *
  * <p>A Visitor is a vanilla villager with every vanilla behaviour taken out of
@@ -40,9 +51,10 @@ import net.minecraft.world.level.block.Blocks;
  * by instance; a tagged villager that loads and is not one of them was saved by
  * a crash or an unloaded chunk, and is removed.
  *
- * <p><b>Prototype limits.</b> Fields are remembered only until the server
- * stops, and only a stamped field is known. The {@code [Attraction]} sign and
- * its saved Plot replace both (Phase 1b).
+ * <p>The fields come from the towns: each one a town has marked with an
+ * {@code [Attraction]} sign is saved with it, so nothing here is. The exception
+ * is a field an operator stamps, which is open straight away, town or no town,
+ * until the server stops or a sign marks it.
  */
 public final class Visitors {
 
@@ -90,7 +102,33 @@ public final class Visitors {
 		}
 	}
 
-	private record Field(ServerLevel level, BlockPos corner, List<Guest> guests) {
+	/** @param town whose Attraction this is, or null for a stamped field no sign has marked */
+	private record Field(ServerLevel level, Diamond diamond, UUID town, List<Guest> guests) {
+
+		boolean at(ServerLevel where, Pos home) {
+			return level == where && diamond.home().equals(home);
+		}
+
+		/** A template position on this field, whichever way it faces and whatever its size. */
+		BlockPos place(BlockPos at) {
+			Pos ground = diamond.place(at.getX() - HOME_PLATE.getX(), HOME_PLATE.getZ() - at.getZ());
+			return new BlockPos(ground.x(), ground.y() + at.getY() - HOME_PLATE.getY(), ground.z());
+		}
+
+		/**
+		 * Where a guest belongs: its spot, or the ground under it when nobody has
+		 * built the bleachers there. Null when there is no room at any height.
+		 */
+		BlockPos spot(Guest guest) {
+			BlockPos top = place(guest.spot.at());
+			for (int y = top.getY(); y >= diamond.home().y(); y--) {
+				BlockPos at = top.atY(y);
+				if (standable(level, at)) {
+					return at;
+				}
+			}
+			return null;
+		}
 	}
 
 	private static final List<Field> FIELDS = new ArrayList<>();
@@ -111,6 +149,7 @@ public final class Visitors {
 			STALE.forEach(Entity::discard);
 			STALE.clear();
 			if (server.getTickCount() % CHECK_TICKS == 0) {
+				follow(server);
 				FIELDS.removeIf(field -> !tick(field));
 			}
 		});
@@ -122,16 +161,59 @@ public final class Visitors {
 		return entity.getTags().contains(TAG);
 	}
 
-	/** Starts sending Visitors to the field whose north-west corner this is. */
+	/** Starts sending Visitors to the stamped field whose north-west corner this is. */
 	public static void open(ServerLevel level, BlockPos corner) {
+		open(level, new Diamond(SnapshotReader.pos(corner.offset(HOME_PLATE)), 1, 0,
+				Diamond.HALF_SCALE), null);
+	}
+
+	private static void open(ServerLevel level, Diamond diamond, UUID town) {
+		close(field -> field.at(level, diamond.home()));
+		FIELDS.add(new Field(level, diamond, town, SPOTS.stream().map(Guest::new).toList()));
+	}
+
+	private static void close(Predicate<Field> which) {
 		FIELDS.removeIf(field -> {
-			boolean same = field.level() == level && field.corner().equals(corner);
-			if (same) {
+			boolean closing = which.test(field);
+			if (closing) {
 				sendHome(field);
 			}
-			return same;
+			return closing;
 		});
-		FIELDS.add(new Field(level, corner.immutable(), SPOTS.stream().map(Guest::new).toList()));
+	}
+
+	/** Opens and closes fields to match what the towns have marked. */
+	private static void follow(MinecraftServer server) {
+		for (ServerLevel level : server.getAllLevels()) {
+			String dimension = level.dimension().location().toString();
+			for (TownState town : Towns.all()) {
+				if (!dimension.equals(town.dimension)) {
+					continue;
+				}
+				for (Attraction marked : List.copyOf(town.attractions)) {
+					if (level.isPositionEntityTicking(marked.sign()) && !signStands(level, marked)) {
+						// Blown up, or fell with its wall: no player broke it, so nobody said.
+						PlotSigns.forgetAttraction(town, marked.sign());
+					} else if (FIELDS.stream().noneMatch(field -> field.level() == level
+							&& town.id.equals(field.town()) && field.diamond().equals(marked.diamond()))) {
+						open(level, marked.diamond(), town.id);
+					}
+				}
+			}
+		}
+		close(field -> {
+			if (field.town() == null) {
+				return false;
+			}
+			TownState town = Towns.get(field.town());
+			return town == null || town.attractions.stream()
+					.noneMatch(marked -> marked.diamond().equals(field.diamond()));
+		});
+	}
+
+	private static boolean signStands(ServerLevel level, Attraction marked) {
+		return level.getBlockEntity(marked.sign()) instanceof SignBlockEntity sign
+				&& PlotSigns.header(sign).equals(PlotSigns.ATTRACTION);
 	}
 
 	/** Sends everyone home and forgets every field. */
@@ -140,10 +222,15 @@ public final class Visitors {
 		FIELDS.clear();
 	}
 
-	/** The Visitors on the field at this corner, in {@link #SPOTS} order. */
+	/** The Visitors on the stamped field at this corner, in {@link #SPOTS} order. */
 	public static List<Villager> at(ServerLevel level, BlockPos corner) {
+		return on(level, corner.offset(HOME_PLATE));
+	}
+
+	/** The Visitors on the field with this home plate, in {@link #SPOTS} order. */
+	public static List<Villager> on(ServerLevel level, BlockPos home) {
 		return FIELDS.stream()
-				.filter(field -> field.level() == level && field.corner().equals(corner))
+				.filter(field -> field.at(level, SnapshotReader.pos(home)))
 				.flatMap(field -> field.guests().stream())
 				.map(guest -> guest.villager)
 				.filter(villager -> villager != null && villager.isAlive())
@@ -155,16 +242,16 @@ public final class Visitors {
 	/** One check of one field; false when the field is no longer there. */
 	private static boolean tick(Field field) {
 		ServerLevel level = field.level();
-		BlockPos plate = field.corner().offset(HOME_PLATE);
+		BlockPos plate = block(field.diamond().home());
 		if (!level.isPositionEntityTicking(plate)) {
 			return true;
 		}
-		if (!level.getBlockState(plate).is(Blocks.WHITE_CARPET)) {
+		if (field.town() == null && !level.getBlockState(plate).is(Blocks.WHITE_CARPET)) {
 			sendHome(field);
 			return false;
 		}
 		long time = level.getDayTime() % 24000;
-		if (time < ARRIVE || time >= LEAVE) {
+		if (time < ARRIVE || time >= LEAVE || !playable(field)) {
 			sendHome(field);
 			return true;
 		}
@@ -174,12 +261,36 @@ public final class Visitors {
 		return true;
 	}
 
+	/**
+	 * All four bases are down, and a town's are still inside its Claim. A marked
+	 * field that fails this only empties: put the base back and they return.
+	 */
+	private static boolean playable(Field field) {
+		ServerLevel level = field.level();
+		for (Pos base : field.diamond().bases()) {
+			BlockPos at = block(base);
+			if (level.isLoaded(at) && !level.getBlockState(at).is(Blocks.WHITE_CARPET)) {
+				return false;
+			}
+			if (field.town() != null && Towns.at(level, at) != Towns.get(field.town())) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private static BlockPos block(Pos at) {
+		return new BlockPos(at.x(), at.y(), at.z());
+	}
+
 	private static void tick(Field field, Guest guest) {
 		ServerLevel level = field.level();
-		BlockPos spot = field.corner().offset(guest.spot.at());
-		if (guest.gone || !level.isPositionEntityTicking(spot)) {
+		BlockPos nominal = field.place(guest.spot.at());
+		if (guest.gone || !level.isPositionEntityTicking(nominal)) {
 			return;
 		}
+		BlockPos room = field.spot(guest);
+		BlockPos spot = room == null ? nominal : room;
 		Villager villager = guest.villager;
 		if (villager != null && villager.isDeadOrDying()) {
 			// Killed: the place stays empty until tomorrow.
@@ -190,7 +301,7 @@ public final class Visitors {
 		}
 		if (villager == null || villager.isRemoved()) {
 			LIVE.remove(villager);
-			guest.villager = standable(level, spot) ? arrive(level, spot) : null;
+			guest.villager = room == null ? null : arrive(level, room);
 			guest.lost = 0;
 			return;
 		}
@@ -199,7 +310,7 @@ public final class Visitors {
 		int roam = guest.spot.roam();
 		if (away(villager, spot) > roam + SLACK) {
 			if (++guest.lost > LOST_CHECKS) {
-				putBack(level, guest, spot);
+				putBack(guest, room);
 			} else {
 				walk(villager, spot);
 			}
@@ -214,17 +325,17 @@ public final class Visitors {
 			}
 		} else if (villager.getNavigation().isDone()) {
 			// The pitcher watches the plate and everyone else the pitcher.
-			BlockPos watch = field.corner().offset(guest.spot.at().equals(MOUND) ? HOME_PLATE : MOUND);
+			BlockPos watch = field.place(guest.spot.at().equals(MOUND) ? HOME_PLATE : MOUND);
 			villager.getBrain().setMemory(MemoryModuleType.LOOK_TARGET,
 					new BlockPosTracker(watch.above()));
 		}
 	}
 
 	/** Out of a boat, a pit or a locked room, and onto its spot if there is room there. */
-	private static void putBack(ServerLevel level, Guest guest, BlockPos spot) {
+	private static void putBack(Guest guest, BlockPos spot) {
 		Villager villager = guest.villager;
 		guest.lost = 0;
-		if (!standable(level, spot)) {
+		if (spot == null) {
 			// Built over. It comes back once the spot is clear again.
 			LIVE.remove(villager);
 			villager.discard();

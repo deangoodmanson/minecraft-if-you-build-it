@@ -37,7 +37,7 @@ public final class IfYouBuildIt implements DedicatedServerModInitializer {
 		// Puppets: the binding the M0 spike proved (docs/m0/puppet-control.md),
 		// now driven by the dawn loop rather than its own scheduler.
 		Puppets.register();
-		// Prototype: the villagers on a stamped ballfield
+		// The villagers on a ballfield
 		// (docs/specs/ballfield-tourism.md, Phase 1b).
 		ifybi.mod.visitor.Visitors.register();
 		// M1a: the screens, the surfaces, /town and /ifybi, and the world

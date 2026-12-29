@@ -2,11 +2,13 @@ package ifybi.mod.world;
 
 import ifybi.mod.reader.SnapshotReader;
 import ifybi.mod.reader.WorldSnapshot;
+import ifybi.mod.state.Attraction;
 import ifybi.mod.state.PlotWorld;
 import ifybi.mod.state.TownState;
 import ifybi.mod.state.ModConfig;
 import ifybi.mod.state.Towns;
 import ifybi.rules.Config;
+import ifybi.rules.attraction.Diamond;
 import ifybi.rules.domain.JobKind;
 import ifybi.rules.domain.Plot;
 import ifybi.rules.domain.PlotKind;
@@ -17,14 +19,17 @@ import ifybi.rules.residents.JobRules;
 import ifybi.rules.structures.BuildingRules;
 import ifybi.rules.world.Pos;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.slf4j.Logger;
@@ -53,6 +58,7 @@ public final class PlotSigns {
 	public static final String WORK = "[work]";
 	public static final String SCHOOL = "[school]";
 	public static final String MINE = "[mine]";
+	public static final String ATTRACTION = "[attraction]";
 
 	private PlotSigns() {
 	}
@@ -66,6 +72,10 @@ public final class PlotSigns {
 		}
 		String reason = validate(level, pos, sign, header, player);
 		if (reason == null) {
+			if (header.equals(ATTRACTION) && player instanceof ServerPlayer sp) {
+				sp.sendSystemMessage(Component.literal(
+						"The ballfield is open. Visitors come each morning and leave before dark"));
+			}
 			return;
 		}
 		clear(level, pos, sign);
@@ -78,7 +88,7 @@ public final class PlotSigns {
 	private static String validate(ServerLevel level, BlockPos pos, SignBlockEntity sign,
 			String header, Player player) {
 		switch (header) {
-			case MINE, HOUSE, TREASURY, GRANARY, NOTICE, WORK, SCHOOL:
+			case MINE, HOUSE, TREASURY, GRANARY, NOTICE, WORK, SCHOOL, ATTRACTION:
 				break;
 			default:
 				return null; // not one of ours; an ordinary sign
@@ -100,6 +110,7 @@ public final class PlotSigns {
 			case TREASURY -> container(level, pos, town, true);
 			case GRANARY -> container(level, pos, town, false);
 			case NOTICE -> notice(town, pos);
+			case ATTRACTION -> attraction(level, pos, sign, town);
 			default -> null;
 		};
 	}
@@ -126,6 +137,7 @@ public final class PlotSigns {
 			case TREASURY -> container(level, pos, town, true);
 			case GRANARY -> container(level, pos, town, false);
 			case NOTICE -> notice(town, pos);
+			case ATTRACTION -> attraction(level, pos, sign, town);
 			default -> "Not a Plot sign: " + header;
 		};
 	}
@@ -532,6 +544,71 @@ public final class PlotSigns {
 		return null;
 	}
 
+	// ---- [Attraction] ---------------------------------------------------
+
+	/**
+	 * "{@code [Attraction]} and a sport ... near home plate"
+	 * (docs/specs/ballfield-tourism.md, "The sign"). The bases say where the
+	 * field is and which way it faces, and are read once, here; writing the
+	 * sign again reads them again.
+	 */
+	private static String attraction(ServerLevel level, BlockPos pos, SignBlockEntity sign,
+			TownState town) {
+		String sport = jobLine(sign);
+		if (!sport.isEmpty() && !sport.equals(Attraction.BASEBALL)) {
+			return "No such sport '" + sport + "'. Write baseball under [Attraction], or nothing";
+		}
+		for (Attraction existing : town.attractions) {
+			if (!existing.sign().equals(pos)) {
+				return town.town.name() + " already has a ballfield; its sign is at "
+						+ existing.sign().getX() + ", " + existing.sign().getZ();
+			}
+		}
+		Diamond diamond = Diamond.find(carpets(level, pos), SnapshotReader.pos(pos));
+		if (diamond == null) {
+			// A rewritten sign that no longer finds a field is cleared, so it
+			// must not go on marking the old one.
+			forgetAttraction(town, pos);
+			return "No diamond here. Stand the sign within " + Diamond.SIGN_REACH
+					+ " blocks of home plate; the bases are four white carpets in a level square, "
+					+ Diamond.MIN_SIDE + " to " + Diamond.MAX_SIDE + " blocks apart";
+		}
+		for (Pos base : diamond.bases()) {
+			if (Towns.at(level, base.x(), base.z()) != town) {
+				forgetAttraction(town, pos);
+				return "The base at " + base.text() + " is outside " + town.town.name()
+						+ "'s claim";
+			}
+		}
+		town.attractions.removeIf(existing -> existing.sign().equals(pos));
+		town.attractions.add(new Attraction(pos, Attraction.BASEBALL, diamond));
+		Towns.markDirty(town);
+		LOG.info("{}: a ballfield with home plate at {} was marked", town.town.name(),
+				diamond.home());
+		return null;
+	}
+
+	/** Every white carpet that could be a base of the field this sign marks. */
+	private static Set<Pos> carpets(ServerLevel level, BlockPos sign) {
+		int reach = Diamond.SIGN_REACH + Diamond.MAX_SIDE;
+		Set<Pos> found = new HashSet<>();
+		for (BlockPos at : BlockPos.betweenClosed(sign.offset(-reach, -2, -reach),
+				sign.offset(reach, 2, reach))) {
+			if (level.isLoaded(at) && level.getBlockState(at).is(Blocks.WHITE_CARPET)) {
+				found.add(SnapshotReader.pos(at));
+			}
+		}
+		return found;
+	}
+
+	/** The sign is gone, however it went; the Visitors leave with it. */
+	public static void forgetAttraction(TownState town, BlockPos sign) {
+		if (town.attractions.removeIf(existing -> existing.sign().equals(sign))) {
+			Towns.markDirty(town);
+			LOG.info("{}: the ballfield's sign is gone; so is the Attraction", town.town.name());
+		}
+	}
+
 	// ---- removal --------------------------------------------------------
 
 	/**
@@ -547,6 +624,7 @@ public final class PlotSigns {
 			town.noticeBoard = null;
 			Towns.markDirty(town);
 		}
+		forgetAttraction(town, pos);
 		for (PlotWorld plot : List.copyOf(town.plotWorlds.values())) {
 			if (!plot.signs().contains(pos)) {
 				continue;
@@ -602,13 +680,14 @@ public final class PlotSigns {
 		return false;
 	}
 
-	/** Is this block a sign that marks a Plot, a container, or the Notice Board? */
+	/** Is this block a sign that marks a Plot, a container, a field, or the Notice Board? */
 	public static boolean isModSign(ServerLevel level, BlockPos pos) {
 		TownState town = Towns.at(level, pos);
 		if (town == null) {
 			return false;
 		}
-		if (pos.equals(town.noticeBoard)) {
+		if (pos.equals(town.noticeBoard)
+				|| town.attractions.stream().anyMatch(a -> a.sign().equals(pos))) {
 			return true;
 		}
 		for (PlotWorld plot : town.plotWorlds.values()) {

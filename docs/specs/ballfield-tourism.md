@@ -1,6 +1,6 @@
 # Ballfield and Tourism
 
-**Status:** Phase 1a built; Visitors prototyped; the rest proposed · **Requested by:** Dean · **Last updated:** 2026-12-29
+**Status:** Phase 1 built, not yet seen in a real client; the rest proposed · **Requested by:** Dean · **Last updated:** 2026-12-29
 
 Working document. It is not in the mechanics index because
 `docs/mechanics/` describes the game's actual rules, and this is not one yet.
@@ -60,7 +60,7 @@ Two steps, and Phase 1 is not done until both are:
 
 - **1a, the field. Built.** A template named `ballfield`, placed with the existing
   operator command `/ifybi debug stamp ballfield`. No game rules change.
-- **1b, the villagers. Prototyped.** An `[Attraction]` sign marks the field as part of a
+- **1b, the villagers. Built.** An `[Attraction]` sign marks the field as part of a
   town, and Visitors appear on it (R9). This is new mod behaviour.
 
 To see it, stand on flat, open ground and run the command as an operator. The
@@ -156,7 +156,7 @@ pay no rent, eat nothing from the Granary, take no job, and do not count toward
 the Resident cap.
 
 - **When:** they appear in the morning and are gone before dark.
-- **How many:** 8 at first, `attraction.visibleVisitors`. A fixed number in
+- **How many:** 8 at first. A fixed number in
   Phase 1; from Phase 2 it depends on the field and the road to it.
 - **Where:** each has a spot. Five take positions on the field, two watch from
   the bleachers, and one stands at the snack stand. They walk between nearby
@@ -197,20 +197,44 @@ mod sends it. No mixin was needed.
 - One struck by lightning is replaced, and the witch it would become is removed.
 - They come at 1,000 on the day clock and leave at 11,500, before monsters spawn.
 
-What the prototype does not do yet:
+Still missing:
 
-- It only knows a field placed with the stamp command, and forgets it when the
-  server restarts. The `[Attraction]` sign and its saved Plot fix both. The Plot
-  belongs in the town's existing saved data (`TownRecord`), not in a data
-  attachment: it is part of a town, and that file already saves and loads.
 - Visitors appear and vanish on the spot. They do not walk in or out.
+- The Town screen does not mention the field.
 - No one has watched them in a real client.
+
+### The sign
+
+A member of the town stands a sign near home plate and writes `[Attraction]`,
+with `baseball` or nothing on the second line. The field is then the town's.
+
+- **Bases:** four white carpets in a level square, 9 to 27 blocks apart, all
+  inside the Claim. The template uses 14.
+- **Home plate** is the base nearest the sign, which must be within 8 blocks of
+  it. A sign by second base makes second base home plate, so stand it behind the
+  batter.
+- **Facing:** any of the four ways. First base is always on the batter's right.
+- **Visitors' places** scale with the distance between bases. Where there are no
+  bleachers at the template's position, spectators stand on the ground there.
+- **One field per town** for now, like the Treasury.
+- **Saved with the town**, beside the Treasury and Notice Board, so it survives a
+  restart. It is not a Plot, which changes the first plan: most code that reads
+  Plots treats one that is not a House as a Workplace, so the Inspector would
+  have graded it and it would have used up the building cap.
+- **A missing base** empties the field until it is put back.
+- **It ends** when the sign goes, however it goes, or the town dissolves.
+- A refused sign is cleared and the player told why, as with every other sign.
+
+The bases are read when the sign is written. After moving the field, write the
+sign again. A field placed with the stamp command still opens at once for
+testing, without a town, and is forgotten at a restart unless a sign marks it.
 
 ### Phase 1 is done when
 
 The template, layout, road, and Claim checks are done, in `BallfieldGameTest`.
-The Visitor checks are done too, except for a real server restart. The
-walk-through in a real client is not.
+The Visitor checks are done too. The restart check
+saves the town to disk and loads it back inside one running server; a full stop
+and start has not been tried. The walk-through in a real client is not done.
 
 - `/ifybi debug stamp ballfield` places the whole field on flat ground.
 - A game test confirms the bases, backstop, bleachers, stand, and cane are where
@@ -332,16 +356,13 @@ stand's 7 × 5 footprint leaves room for this.
 
 | Area | Change |
 |---|---|
-| `rules/.../domain/PlotKind.java` | Phase 1b: add `ATTRACTION` |
 | `rules/.../` new package | Phases 2 and 3: checklist, Visitors, bonus, and income as pure functions with unit tests |
 | `rules/.../residents/ArrivalRules.java` | Phase 2: add the bonus in `desirability`, the one place both arrivals and the market read it |
 | `rules/.../sim/` | Phases 2 and 3: scenarios for the bonus and the income cap |
-| `mod/.../world/PlotSigns.java` | Phase 1b: accept the `[Attraction]` sign |
-| `mod/.../visitor/Visitors.java` | Phase 1b: read fields from saved Plots instead of the stamp command. No mixin is needed |
+| `mod/.../visitor/Visitors.java` | Phase 2: the crowd size sets how many come |
 | `mod/.../dawn/TownDawn.java` | Phase 2: compute Visitors; Phase 3: credit income |
-| `mod/.../state/TownCodecs.java` | Phase 1b: save Attraction plots; existing towns must still load |
 | `mod/.../ui/Screens.java` and `en_us.json` | Phase 2: Attraction screen, and Visitors on the Town screen |
-| `config/ifybi.toml` | An `[attraction]` section, from Phase 1b |
+| `config/ifybi.toml` | An `[attraction]` section, from Phase 2 |
 | `docs/mechanics/` | A new mechanics document, glossary terms, and updates to 06 and 10 |
 
 Phase 1a only needs the template file, its name in `Templates.NAMES`, and tests.
@@ -362,8 +383,8 @@ the checklist; the sign, the Visitors, and the rewards stay the same.
 | Cricket | No diamond: an oval of grass with a 22-yard pitch in the middle, about 10 blocks at half scale, and a wicket at each end | Its own layout and checklist |
 
 This suggests one Attraction sign with the sport on its second line, as `[Work]`
-does with a job: `[Attraction]` then `baseball`. Phase 1b should leave room for
-that line even while baseball is the only choice.
+does with a job: `[Attraction]` then `baseball`. The sign already
+reads that line, though baseball is the only choice.
 
 ### Upkeep
 
@@ -437,3 +458,5 @@ agreement before it is built. No issue has been filed.
   documentation. Fixed: Visitors stuck in boats or on pillars, Visitors put back
   inside a wall, players hurting them, and explosions near them counting against
   Safety.
+- 2026-12-29: Phase 1b built: the `[Attraction]` sign, fields saved with their
+  town, and hand-built fields of any size from 9 to 27 facing any way.

@@ -168,6 +168,7 @@ house; the player says so, and the Inspector checks.
 | `[Granary]` | On or beside a chest or barrel | The Granary. Exactly one per town. |
 | `[Notice]` | On any block | The Notice Board. Optional; the same information is in `/town status`. |
 | `[Mine]` and a product name | At a shaft mouth | An Ore Mine Plot, with `[Output]` and `[Supplies]` chests nearby. See [13](13-mines.md). |
+| `[Attraction]`, and optionally `baseball` | Within 8 blocks of home plate | A ballfield. Not a Plot: no inspection, and it does not count toward the building cap. One per town. See [the spec](../specs/ballfield-tourism.md). |
 
 A sign marks the block it is attached to: a standing sign the block under
 it, a wall sign the block behind it, opposite the way it faces, whatever else
@@ -304,3 +305,4 @@ the in-world version for players who do not want to type commands.
   roof: the outside flood and the town's own walker differed in nothing but
   their start, and a door was the last place they still disagreed
   (docs/m4/border-notes.md, seventh pass).
+- 2026-12-29: Attraction sign, from the ballfield spec.

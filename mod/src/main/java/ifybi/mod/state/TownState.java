@@ -57,6 +57,8 @@ public final class TownState {
 	public BlockPos treasury;
 	public BlockPos granary;
 	public BlockPos noticeBoard;
+	/** Fields marked with an {@code [Attraction]} sign. */
+	public final List<Attraction> attractions = new ArrayList<>();
 
 	public final Map<UUID, PlotWorld> plotWorlds = new LinkedHashMap<>();
 	/** The Inspector's last report per Plot, for the Report screen and the book. */
@@ -216,7 +218,7 @@ public final class TownState {
 	}
 
 	private record Containers(Optional<BlockPos> treasury, Optional<BlockPos> granary,
-			Optional<BlockPos> notice) {
+			Optional<BlockPos> notice, List<Attraction> attractions) {
 	}
 
 	/**
@@ -261,7 +263,10 @@ public final class TownState {
 	private static final Codec<Containers> CONTAINERS = RecordCodecBuilder.create(i -> i.group(
 			BlockPos.CODEC.optionalFieldOf("treasury").forGetter(Containers::treasury),
 			BlockPos.CODEC.optionalFieldOf("granary").forGetter(Containers::granary),
-			BlockPos.CODEC.optionalFieldOf("notice").forGetter(Containers::notice))
+			BlockPos.CODEC.optionalFieldOf("notice").forGetter(Containers::notice),
+			// Folded in here because the Town's own group is at the 16-field cap.
+			Attraction.CODEC.listOf().optionalFieldOf("attractions", List.of())
+					.forGetter(Containers::attractions))
 			.apply(i, Containers::new));
 
 	private static final Codec<Flags> FLAGS = RecordCodecBuilder.create(i -> i.group(
@@ -283,7 +288,7 @@ public final class TownState {
 			Codec.LONG.fieldOf("changeHash").forGetter(t -> t.changeHash),
 			CONTAINERS.fieldOf("containers").forGetter(t -> new Containers(
 					Optional.ofNullable(t.treasury), Optional.ofNullable(t.granary),
-					Optional.ofNullable(t.noticeBoard))),
+					Optional.ofNullable(t.noticeBoard), List.copyOf(t.attractions))),
 			PlotWorld.CODEC.listOf().fieldOf("plotWorlds")
 					.forGetter(t -> List.copyOf(t.plotWorlds.values())),
 			PlotReport.CODEC.listOf().optionalFieldOf("reports", List.of())
@@ -321,6 +326,7 @@ public final class TownState {
 				state.treasury = containers.treasury().orElse(null);
 				state.granary = containers.granary().orElse(null);
 				state.noticeBoard = containers.notice().orElse(null);
+				state.attractions.addAll(containers.attractions());
 				for (PlotWorld plot : plotWorlds) {
 					state.plotWorlds.put(plot.plotId(), plot);
 				}

@@ -3,10 +3,13 @@ package ifybi.mod.gametest;
 import ifybi.mod.integration.Stamping;
 import ifybi.mod.reader.BlockCatalog;
 import ifybi.mod.state.ModConfig;
+import ifybi.mod.state.TownState;
+import ifybi.mod.state.TownStore;
 import ifybi.mod.state.Towns;
 import ifybi.mod.ui.TownAccess.Outcome;
 import ifybi.mod.visitor.Visitors;
 import ifybi.mod.world.Founding;
+import ifybi.mod.world.PlotSigns;
 import ifybi.rules.claim.BorderCheck;
 import ifybi.rules.domain.Tier;
 import ifybi.rules.structures.RoadRules;
@@ -56,10 +59,12 @@ public class BallfieldGameTest {
 	private static final int SIZE = 51;
 	private static final int HEIGHT = 7;
 	private static final int MARGIN = 5;
+	private static final int FENCE = 2;
 	/** Long enough for a plant with no water to break, or loose water to spread. */
 	private static final int SETTLE = 60;
 
 	private static final BlockPos HOME = new BlockPos(10, 1, 40);
+	private static final BlockPos FIRST = new BlockPos(24, 1, 40);
 	private static final List<BlockPos> PLATES = List.of(HOME, new BlockPos(24, 1, 40),
 			new BlockPos(24, 1, 26), new BlockPos(10, 1, 26), new BlockPos(16, 1, 34));
 
@@ -150,7 +155,15 @@ public class BallfieldGameTest {
 			maxTicks = 300, setupTicks = 20)
 	public void aTownAroundTheFieldClaimsAllOfIt(GameTestHelper helper) {
 		stamp(helper, Map.of("tiers.hamlet.searchBox", PLOT));
-		int fence = 2;
+		BorderCheck border = walled(helper);
+		int side = PLOT - 2 * FENCE;
+		same(helper, side * side, border.area(), "claimed columns");
+		helper.succeed();
+	}
+
+	/** A wall round the plot, surveyed from mid-outfield. */
+	private static BorderCheck walled(GameTestHelper helper) {
+		int fence = FENCE;
 		for (int i = fence; i < PLOT - fence; i++) {
 			for (BlockPos post : List.of(new BlockPos(i, 1, fence), new BlockPos(i, 1, PLOT - 1 - fence),
 					new BlockPos(fence, 1, i), new BlockPos(PLOT - 1 - fence, 1, i))) {
@@ -163,9 +176,129 @@ public class BallfieldGameTest {
 		BorderCheck border = Founding.surveyNow(helper.getLevel(), hall, Tier.HAMLET,
 				"minecraft:white_banner");
 		helper.assertTrue(border.sealed(), Component.literal(Founding.surveyLine(border)));
-		int side = PLOT - 2 * fence;
-		same(helper, side * side, border.area(), "claimed columns");
-		helper.succeed();
+		return border;
+	}
+
+	private static TownState town(GameTestHelper helper, ServerPlayer founder) {
+		return Founding.create(helper.getLevel(), founder.getUUID(),
+				helper.absolutePos(new BlockPos(PLOT / 2, 2, PLOT / 2)), "Dyersfield",
+				"minecraft:white_banner", walled(helper));
+	}
+
+	/**
+	 * The sign makes the field the town's: it is saved with the town and comes
+	 * back with it, and goes when the sign or the town does.
+	 */
+	@GameTest(structure = "ifybi:ballfield_plot", environment = "ifybi:ballfield_sign",
+			maxTicks = 2000, setupTicks = 20)
+	public void aSignedFieldBelongsToItsTownAndSurvivesARestart(GameTestHelper helper) {
+		helper.setDayTime(2000);
+		ServerPlayer player = stamp(helper, Map.of("tiers.hamlet.searchBox", PLOT));
+		ServerLevel level = helper.getLevel();
+		TownState town = town(helper, player);
+		BlockPos home = helper.absolutePos(field(HOME));
+		BlockPos sign = field(HOME).offset(-1, 0, -3);
+		BlockPos second = field(HOME).offset(2, 0, 2);
+		BlockPos lost = field(new BlockPos(36, 1, 28));
+		int all = Visitors.SPOTS.size();
+
+		helper.startSequence()
+				.thenExecute(() -> {
+					// Forget the stamp: from here the sign is all there is to go on.
+					Visitors.reset();
+					for (BlockPos at : List.of(sign, second, lost)) {
+						helper.setBlock(at, Blocks.OAK_SIGN);
+					}
+					Scenes.sign(helper, player, sign, "[Attraction]", "cricket");
+					same(helper, 0, town.attractions.size(), "fields for a sport there is not");
+					Scenes.sign(helper, player, lost, "[Attraction]", "baseball");
+					same(helper, 0, town.attractions.size(), "fields from a sign in the outfield");
+					Scenes.sign(helper, player, sign, "[Attraction]", "Baseball");
+					same(helper, 1, town.attractions.size(), "fields");
+					Scenes.sign(helper, player, second, "[Attraction]");
+					same(helper, 1, town.attractions.size(), "fields after a second sign");
+					helper.assertTrue(PlotSigns.isModSign(level, helper.absolutePos(sign)),
+							Component.literal("anyone could break the sign"));
+				})
+				.thenWaitUntil(() -> same(helper, all, Visitors.on(level, home).size(), "Visitors"))
+				// The server stops: everything in memory goes, and only the file is left.
+				.thenExecute(() -> {
+					TownStore.saveNow(level.getServer(), town);
+					Visitors.reset();
+					Towns.reset(level.getServer());
+				})
+				.thenExecuteAfter(60, () -> same(helper, 0, tagged(level, home), "Visitors with no town"))
+				.thenExecute(() -> {
+					TownState loaded = TownStore.loadAll(level.getServer()).stream()
+							.filter(t -> t.id.equals(town.id)).findFirst().orElseThrow();
+					helper.assertTrue(loaded.attractions.equals(town.attractions),
+							Component.literal("the field was not saved as it was"));
+					Towns.add(loaded);
+				})
+				.thenWaitUntil(() -> same(helper, all, Visitors.on(level, home).size(),
+						"Visitors after a restart"))
+				// A stolen base empties the field; putting it back fills it.
+				.thenExecute(() -> helper.setBlock(field(FIRST), Blocks.AIR))
+				.thenExecuteAfter(40, () -> same(helper, 0, tagged(level, home), "Visitors with no first base"))
+				.thenExecute(() -> helper.setBlock(field(FIRST), Blocks.WHITE_CARPET))
+				.thenWaitUntil(() -> same(helper, all, Visitors.on(level, home).size(),
+						"Visitors with it back"))
+				// Not broken by a player, so no event says so.
+				.thenExecute(() -> helper.setBlock(sign, Blocks.AIR))
+				.thenExecuteAfter(40, () -> {
+					same(helper, 0, Towns.get(town.id).attractions.size(), "fields with no sign");
+					same(helper, 0, tagged(level, home), "Visitors with no sign");
+					helper.setBlock(sign, Blocks.OAK_SIGN);
+					Scenes.sign(helper, player, sign, "[Attraction]");
+				})
+				.thenWaitUntil(() -> same(helper, all, Visitors.on(level, home).size(),
+						"Visitors to a new sign"))
+				.thenExecute(() -> Towns.remove(town.id))
+				.thenExecuteAfter(40, () -> same(helper, 0, tagged(level, home), "Visitors to no town"))
+				.thenSucceed();
+	}
+
+	/** Four carpets and a sign on bare grass, smaller than the template and facing south-west. */
+	@GameTest(structure = "ifybi:ballfield_plot", environment = "ifybi:ballfield_handbuilt",
+			maxTicks = 600, setupTicks = 20)
+	public void aFieldBuiltByHandCanFaceAnyWay(GameTestHelper helper) {
+		helper.setDayTime(2000);
+		ServerPlayer player = clearPlot(helper, Map.of("tiers.hamlet.searchBox", PLOT));
+		ServerLevel level = helper.getLevel();
+		TownState town = town(helper, player);
+		int side = 10;
+		// Facing south-west, first base is west of home plate and third is south.
+		BlockPos plate = new BlockPos(40, 1, 14);
+		for (BlockPos base : List.of(plate, plate.west(side), plate.west(side).south(side),
+				plate.south(side))) {
+			helper.setBlock(base, Blocks.WHITE_CARPET);
+		}
+		BlockPos sign = plate.offset(2, 0, -1);
+		helper.setBlock(sign, Blocks.OAK_SIGN);
+		Scenes.sign(helper, player, sign, "[Attraction]", "baseball");
+		same(helper, 1, town.attractions.size(), "fields");
+		BlockPos home = helper.absolutePos(plate);
+
+		helper.startSequence()
+				.thenWaitUntil(() -> same(helper, Visitors.SPOTS.size(),
+						Visitors.on(level, home).size(), "Visitors"))
+				.thenExecuteAfter(100, () -> {
+					List<Villager> now = Visitors.on(level, home);
+					same(helper, Visitors.SPOTS.size(), now.size(), "Visitors who stayed");
+					for (Villager villager : now) {
+						helper.assertTrue(villager.getY() < home.getY() + 0.5,
+								Component.literal("a Visitor is in the air where there are no bleachers"));
+					}
+					BlockPos mound = home.offset(-4, 0, 4);
+					helper.assertTrue(away(now.get(0), mound) <= 2.5, Component.literal(
+							"the pitcher is " + away(now.get(0), mound) + " from the mound"));
+					BlockPos centre = home.offset(-14, 0, 14);
+					helper.assertTrue(away(now.get(4), centre) <= 6.5, Component.literal(
+							"the centre fielder is " + away(now.get(4), centre) + " from their spot"));
+				})
+				.thenExecute(() -> Towns.remove(town.id))
+				.thenExecuteAfter(40, () -> same(helper, 0, tagged(level, home), "Visitors to no town"))
+				.thenSucceed();
 	}
 
 	/**
@@ -400,7 +533,7 @@ public class BallfieldGameTest {
 		return stamp(helper, Map.of());
 	}
 
-	private static ServerPlayer stamp(GameTestHelper helper, Map<String, Object> config) {
+	private static ServerPlayer clearPlot(GameTestHelper helper, Map<String, Object> config) {
 		Visitors.reset();
 		ServerPlayer player = Scenes.setUp(helper, config);
 		for (int x = 0; x < PLOT; x++) {
@@ -411,6 +544,11 @@ public class BallfieldGameTest {
 				}
 			}
 		}
+		return player;
+	}
+
+	private static ServerPlayer stamp(GameTestHelper helper, Map<String, Object> config) {
+		ServerPlayer player = clearPlot(helper, config);
 		BlockPos corner = helper.absolutePos(field(BlockPos.ZERO));
 		player.snapTo(corner.getX() + 0.5, corner.getY(), corner.getZ() + 0.5);
 
