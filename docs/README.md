@@ -18,6 +18,14 @@ One file per irreversible technical decision about the mod's build and
 platform, in [adr/](adr/). Each is immutable once `Accepted`; a changed
 decision is a new ADR that supersedes the old one.
 
+## Specs
+
+Proposed features that are not game rules yet, in [specs/](specs/):
+
+- [Ballfield and Tourism](specs/ballfield-tourism.md): a baseball field that
+  draws visitors to a town. The field exists as a debug template; the rest is a
+  proposal.
+
 ## Conventions
 
 - **Mechanics docs** are living documents and the source of truth for game

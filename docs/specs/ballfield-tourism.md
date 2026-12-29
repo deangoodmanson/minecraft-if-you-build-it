@@ -1,0 +1,399 @@
+# Ballfield and Tourism
+
+**Status:** Phase 1a built; the rest proposed · **Requested by:** Dean · **Last updated:** 2026-12-29
+
+Working document. It is not in the mechanics index because
+`docs/mechanics/` describes the game's actual rules, and this is not one yet.
+
+## Request
+
+Add a "tourism" factor to the game through a simple baseball diamond with
+wooden bleachers and a wooden snack stand.
+
+Requirements from Dean:
+
+- **R1.** No fence around the field. The backstop (R8) is the one exception.
+- **R2.** Grass infield and grass outfield.
+- **R3.** Wooden bleachers.
+- **R4.** A wooden snack stand.
+- **R5.** Farm fields along the edge of the field.
+- **R6.** It evokes the field as seen in the movie *Field of Dreams*, not the
+  present-day tourist site.
+- **R7.** It is an original design. No existing Minecraft model of the field is
+  copied, imported, or used as a building reference.
+- **R8.** A metal backstop behind home plate.
+- **R9.** Villagers are visible on the field.
+- **R10.** The farm crop is sugar cane.
+- **R11.** Half scale to start.
+
+Everything below is a proposal unless it cites one of these.
+
+## Goal
+
+I built it, and they came.
+
+The rewards, in order of importance, as agreed with Dean:
+
+1. **The crowd.** Villagers visibly come to the field, and a better field draws
+   more of them.
+2. **Appeal.** The town becomes slightly more attractive to new residents.
+3. **Income.** The snack stand earns a little money.
+
+Each reward is its own phase, in that order. If a later one is dropped, the
+earlier ones still stand on their own.
+
+## What exists today
+
+Checked on 2026-12-29 at commit `272755b`:
+
+- Before this work, the repository had no baseball field, bleachers, snack
+  stand, or attraction of any kind.
+- Tourism exists only as a deferred idea in
+  [10 Competition](../mechanics/10-competition.md): residents of other towns
+  visit an award winner and leave gifts. It waits on villagers walking between
+  towns. This proposal does not need that.
+- Market stalls, also deferred there, overlap with the snack stand.
+
+## Phase 1: the field and its villagers
+
+Two steps, and Phase 1 is not done until both are:
+
+- **1a, the field. Built.** A template named `ballfield`, placed with the existing
+  operator command `/ifybi debug stamp ballfield`. No game rules change.
+- **1b, the villagers.** An `[Attraction]` sign marks the field as part of a
+  town, and Visitors appear on it (R9). This is new mod behaviour.
+
+To see it, stand on flat, open ground and run the command as an operator. The
+field appears to the south and east, with its surface one block above the ground
+you stood on. `tools/templates/make-ballfield.py` writes the template; change
+that script and rerun it, never the `.snbt`.
+
+### Size
+
+About half scale: 51 × 51 blocks, 2,601 columns. A Hamlet Claim allows 6,400.
+
+| Measure | Real field | Here |
+|---|---|---|
+| Between bases | 90 ft, about 27 m | 14 blocks |
+| Home plate to mound | 60.5 ft, about 18 m | 8 to 9 blocks |
+| Home plate to outfield edge | Varies by park | 36 blocks |
+
+### Layout
+
+`x` runs east and `z` runs south from the template's north-west corner. The
+batter faces north-east.
+
+```
+ z=0   +---------------------------------------------+
+       | crops  crops  crops  crops  crops  crops    |
+       |  .  .  .  .   .  .   crops  crops  crops    |
+       |                   .  .   crops  crops       |
+       |     outfield grass      .    crops          |
+       |                           .    crops        |
+ z=26  |      3B ------- 2B          .   crops       |
+       |      |          |            .  crops       |
+       |      |   mound  |             . crops       |
+       |      |          |             . crops       |
+ z=40  |      HP ------- 1B            . crops       |
+       |     L backstop                              |
+       | [stand]   [ bleachers ]                     |
+ z=50  +---------------------------------------------+
+       x=0   x=10       x=24           x=46      x=50
+```
+
+| Part | Position | Material |
+|---|---|---|
+| Home plate | 10, 40 | White carpet on a 3 × 3 patch of coarse dirt |
+| First base | 24, 40 | White carpet |
+| Second base | 24, 26 | White carpet |
+| Third base | 10, 26 | White carpet |
+| Mound | Centred on 16, 34 | Coarse dirt, 3 × 3, with a white carpet for the rubber |
+| Base paths | Between the bases, 1 wide | Coarse dirt |
+| Infield, outfield | Everywhere else in play | Grass blocks |
+| Backstop | An L behind home plate: x 7 for z 38 to 43, and z 43 for x 7 to 12; 4 high | Iron bars |
+| Bleachers | x 14 to 24, z 44 to 46 | Oak stairs, three rising rows |
+| Snack stand | x 1 to 7, z 45 to 49; counter to the north, door to the east | Oak planks and logs, slab roof, a "Snacks" sign |
+| Light poles | (4, 8), (4, 22), (28, 46), (42, 46), (24, 3), (47, 26); 5 high | Oak log with a lantern on top |
+| Crops | Fair ground beyond 36 blocks from home plate | Sugar cane, see below |
+
+### Rules the design has to respect
+
+| Constraint | Source | Consequence |
+|---|---|---|
+| `dirt_path` and gravel are road blocks | `roads.palette` | Base paths use coarse dirt, so the diamond is never read as road. Grass also spreads onto plain dirt, but not coarse dirt. |
+| A town must be sealed by a Border | [02](../mechanics/02-towns-and-plots.md) | The field stays unfenced (R1). The town's Border goes beyond the crops: water two deep, a two-block rise, or a fence or wall out of the field's way. |
+| Crops do not seal a Border | [02](../mechanics/02-towns-and-plots.md) | The crop edge is scenery, not a boundary. |
+| A Farmer's yard must be sealed and touch its barn | [03](../mechanics/03-structures.md) | Phase 1 crops are decorative and employ nobody. A working Farm can sit nearby with its own yard. |
+| Barrels, smokers, and cauldrons are villager workstations | [03](../mechanics/03-structures.md) | None are used in the snack stand, or the town's villagers would claim them. It has a chest and a crafting table. |
+| Iron bars count as a Border barrier | [02](../mechanics/02-towns-and-plots.md) | The backstop is open at both ends, so it seals nothing. A test confirms the field stays inside the Claim. |
+| Dark ground within 16 blocks of a Structure lowers Safety | [07](../mechanics/07-basic-needs.md) | See Lighting. |
+
+### Lighting
+
+Safety counts ground as dark when its block light is under 8. A lantern gives
+15 and loses one per block, so a lantern on a pole lights only a few blocks
+around its foot. Six poles suit the look but cannot light a 51 × 51 field.
+
+Lighting all of it would take a grid of lamps across the outfield. Instead:
+
+- The field sits more than 16 blocks from Houses and Workplaces where there is
+  room, so its dark grass is not counted.
+- An Attraction is not itself a Structure for this measure.
+- Visitors leave before dark, because monsters can still spawn there at night.
+
+### Crops
+
+Sugar cane (R10), because Minecraft has no corn and cane is tall and dense.
+Each plant needs water beside its base, so rows repeat as cane, water, cane.
+The water is one block deep, which a walker can wade, so it is not a Border.
+In a snowy biome the water would freeze and the cane would break, so the field
+belongs somewhere warmer.
+
+### Visitors on the field
+
+**Visitors** are villagers who come for the day. They are not Residents: they
+pay no rent, eat nothing from the Granary, take no job, and do not count toward
+the Resident cap.
+
+- **When:** they appear in the morning and are gone before dark.
+- **How many:** 8 at first, `attraction.visibleVisitors`. A fixed number in
+  Phase 1; from Phase 2 it depends on the field and the road to it.
+- **Where:** each has a spot. Five take positions on the field, two watch from
+  the bleachers, and one stands at the snack stand. They walk between nearby
+  spots now and then, so the field looks alive.
+- **Seats:** vanilla villagers cannot sit, so spectators stand on the bleachers.
+
+Villagers saved inside the template would not work. They would wander off,
+claim beds and workstations meant for Residents, and breed. The mod has to
+manage them:
+
+- A tag of their own, separate from the Puppet tag.
+- No bed, workstation, profession, breeding, or trading.
+- Sent back to their spot when they stray. Vanilla villagers have no simple
+  "stay here" setting, so this is the riskiest part and is **prototyped first**.
+- Removed at dusk, when the sign is removed, and when the town dissolves. Any
+  left behind by a crash are cleared at the next dawn.
+- Harm to a Visitor has no effect on Residents or Safety in Phase 1.
+
+### Phase 1 is done when
+
+The template, layout, road, and Claim checks are done, in `BallfieldGameTest`.
+The Visitor checks and the walk-through in a real client are not.
+
+- `/ifybi debug stamp ballfield` places the whole field on flat ground.
+- A game test confirms the bases, backstop, bleachers, stand, and cane are where
+  this document says, that nothing but the backstop encloses the field, and that
+  the cane survives block updates.
+- A game test confirms the base paths are not read as road.
+- Game tests confirm that Visitors appear by day, stay on the field, take no
+  Resident's bed or job, do not breed, and are gone at night and after a restart.
+- Someone has walked the field in a Java client and through Geyser on Bedrock.
+- `./gradlew build` and `./gradlew :mod:runGametest` pass.
+
+## Phase 2: the crowd grows, and the town gains appeal
+
+### The crowd
+
+```
+visitors = attraction.maxVisitors × quality × travel, rounded, at least 1
+```
+
+- **quality**, 0 to 1, is the share of the checklist below that passes. The
+  Inspector runs it, so a player always knows what to fix.
+- **travel**, 0.125 to 1, is the existing road link number from
+  [06](../mechanics/06-residents-and-jobs.md): a shorter, better lit road
+  brings more Visitors.
+- **maxVisitors** starts at 16. Every Visitor is a real villager on the field,
+  so what the player sees is the number. The limit protects server performance.
+- **Nobody comes** while any basic need is red or the Border is breached, the
+  same rule arrivals follow.
+
+A town with a perfect field and a perfect road sees 16 Visitors. The same field
+in a town at travel 0.5 sees 8.
+
+### Appeal
+
+The town's Desirability ([06](../mechanics/06-residents-and-jobs.md)) gains a
+small bonus:
+
+```
+bonus        = attraction.desirabilityBonus × visitors / attraction.maxVisitors
+desirability = min(2.0, today's desirability + bonus)
+```
+
+`attraction.desirabilityBonus` starts at **0.1**. Desirability runs from 0.5 to
+2.0, so a town at 1.5 with a full crowd rises to 1.6, about 7% more arrivals.
+
+What keeps it in check:
+
+- It never replaces the basics. A red need or a breached Border still stops
+  arrivals completely, and it also empties the field.
+- One bonus per town. Only the best Attraction counts, so extra fields add
+  nothing.
+- The existing maximum of 2.0 does not move.
+- New residents still need a free home and a free job.
+
+Desirability also decides how a town's houses compare with other towns' in the
+market, so the bonus is a small competitive edge too. For scale, the planned
+season awards give 0.1 to 0.25 for one week; this lasts as long as the field is
+kept up, which is a reason not to go above 0.1 without simulating it.
+
+### Proposed checklist
+
+| Check | Requirement |
+|---|---|
+| Diamond | Four bases in a square, coarse dirt paths between them |
+| Grass | At least 80% of the field is grass |
+| Seating | At least 20 stair blocks facing the field |
+| Snack stand | A roofed wooden stand with a counter |
+| Backstop | Iron bars behind home plate |
+| Lighting | At least six lit poles |
+| Access | A road reaches it from the Town Hall |
+
+### Phase 2 is done when
+
+- Unit tests cover the crowd size, the bonus, the one-bonus rule, and the 2.0
+  maximum.
+- A simulator scenario compares towns with and without a field, and the bonus
+  never makes up for a neglected need.
+- Game tests confirm that breaking part of the field shrinks the crowd after the
+  next inspection, and that a red need empties it.
+- The Town screen shows today's Visitors and what would bring more.
+
+## Phase 3: snack stand income
+
+```
+income = min(visitors × attraction.spend, attraction.capShare × Tier ceiling)
+```
+
+Income is credited to the town's ledger in marks each dawn, and shown to players
+in the currency item. It is meant to be a pleasant extra, never the reason to
+build a field.
+
+### Keeping the economy safe
+
+With `attraction.capShare` at 10%, the most a town could earn is:
+
+| Tier | Ceiling, diamonds a day | Tourism cap, diamonds a day |
+|---|---|---|
+| Hamlet | 0.73 | 0.07 |
+| Village | 2.40 | 0.24 |
+| Town | 7.80 | 0.78 |
+| City | 28.50 | 2.85 |
+
+Ceilings are from [12 Economy](../mechanics/12-economy.md). The cap applies to
+the whole town, so a second field adds nothing beyond it. All the numbers
+here are starting points and have not been simulated.
+
+### Snack stand worker
+
+Phase 3 starts with an unstaffed stand. A Vendor job could follow, but the
+stand would then have to pass the Workplace checklist: enclosed, roofed, lit,
+with a door, a workstation, and 12 clear floor blocks. An open counter fails
+"enclosed", so it would need a closed trapdoor hatch or a new rule. The
+stand's 7 × 5 footprint leaves room for this.
+
+### Code likely to change
+
+| Area | Change |
+|---|---|
+| `rules/.../domain/PlotKind.java` | Phase 1b: add `ATTRACTION` |
+| `rules/.../` new package | Phases 2 and 3: checklist, Visitors, bonus, and income as pure functions with unit tests |
+| `rules/.../residents/ArrivalRules.java` | Phase 2: add the bonus in `desirability`, the one place both arrivals and the market read it |
+| `rules/.../sim/` | Phases 2 and 3: scenarios for the bonus and the income cap |
+| `mod/.../world/PlotSigns.java` | Phase 1b: accept the `[Attraction]` sign |
+| `mod/.../` new package, and `mod/.../mixin/VillagerBreedingMixin.java` | Phase 1b: spawn, place, and remove Visitors; stop them breeding |
+| `mod/.../dawn/TownDawn.java` | Phase 2: compute Visitors; Phase 3: credit income |
+| `mod/.../state/TownCodecs.java` | Phase 1b: save Attraction plots; existing towns must still load |
+| `mod/.../ui/Screens.java` and `en_us.json` | Phase 2: Attraction screen, and Visitors on the Town screen |
+| `config/ifybi.toml` | An `[attraction]` section, from Phase 1b |
+| `docs/mechanics/` | A new mechanics document, glossary terms, and updates to 06 and 10 |
+
+Phase 1a only needs the template file, its name in `Templates.NAMES`, and tests.
+
+## Later ideas
+
+From Dean, 2026-12-29. Neither is designed in detail or scheduled.
+
+### Fields for other sports
+
+Players could build a field for a different game. What differs is the layout and
+the checklist; the sign, the Visitors, and the rewards stay the same.
+
+| Sport | Layout | Effort |
+|---|---|---|
+| Softball | The same diamond, smaller: bases 60 ft apart, about 9 blocks at half scale | Small: new dimensions in the generator |
+| Kickball | Usually played on a softball-sized diamond | Small: could share the softball field |
+| Cricket | No diamond: an oval of grass with a 22-yard pitch in the middle, about 10 blocks at half scale, and a wicket at each end | Its own layout and checklist |
+
+This suggests one Attraction sign with the sport on its second line, as `[Work]`
+does with a job: `[Attraction]` then `baseball`. Phase 1b should leave room for
+that line even while baseball is the only choice.
+
+### Upkeep
+
+The town already needs upkeep: food runs out, dark ground lowers Safety, and the
+Inspector's spot checks find damaged buildings, with three days to repair them.
+But nothing gets untidy by itself, and in Minecraft a lawn never needs mowing.
+Mess would be new.
+
+| Mess | How it could look | How a player clears it |
+|---|---|---|
+| Unmowed lawn | Tufts of short grass on the field | Break them, or use shears |
+| Dirty bases | Leaf litter on and around the bases | Break it |
+| Trash after a crowd | A few pieces of litter near the bleachers and stand | Break it |
+
+- **Effect:** mess lowers the field's quality, so fewer Visitors come. Cleaning
+  brings them back. It never causes damage or costs residents.
+- **Pace:** slow, and capped, so that a week away means a scruffy field and not a
+  ruined one. No time passes while every member is offline, as today.
+- **Safe for builds:** mess only appears in empty space on the field. It never
+  replaces a block the player placed.
+- **Groundskeeper:** a paid job that keeps the field tidy, for owners who would
+  rather hire than mow. The core loop says the mod reports and never repairs
+  ([01](../mechanics/01-core-loop.md)), so this has to be a wage the owner pays,
+  as a Teacher is.
+
+Recommendation: try it on the ballfield only, after Phase 2, because quality has
+to matter before losing it can. If it is fun there, it could extend to streets
+and yards.
+
+## Not included
+
+- Playing baseball.
+- Villagers walking in from other towns. Visitors appear at the field.
+- Named players, ghosts, dialogue, music, or branding from the movie. The
+  movie's title should not appear in player-facing text.
+
+## Decisions for Dean
+
+Settled on 2026-12-29:
+
+- Sugar cane for the crop.
+- Half scale to start.
+- A metal backstop behind home plate.
+- Villagers must be visible on the field.
+- The order of rewards: the crowd first, then appeal, then income.
+
+Still open:
+
+| # | Question | Recommendation |
+|---|---|---|
+| 1 | Must players build the field themselves, or can they place it ready-made? | Build it by hand from a plan in the player guide: a materials list and layer-by-layer pictures. The template stays an operator tool for testing. |
+
+## Contribution note
+
+This repository is a snapshot of a private one, and Rob Shaw merges changes by
+hand. Everything after Phase 1a changes how the game behaves, so it needs his
+agreement before it is built. No issue has been filed.
+
+## Changelog
+
+- 2026-12-29: Initial draft.
+- 2026-12-29: Sugar cane, half scale, metal backstop, and visible villagers
+  settled by Dean. Visitors moved into Phase 1. Lighting corrected: poles cannot
+  light the whole field, so the checklist no longer asks for it.
+- 2026-12-29: Goal and order of rewards settled by Dean: crowd, appeal, income.
+  Appeal added as Phase 2 with a capped bonus; income moved to Phase 3.
+- 2026-12-29: Phase 1a built and tested. The stand moved one block south to leave
+  room at the counter. Other sports and upkeep added as later ideas.

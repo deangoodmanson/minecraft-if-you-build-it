@@ -51,9 +51,13 @@ public final class Templates {
 	 * quality (tools/templates/make-rated.py): the same Hamlet ten times over,
 	 * differing only in the qualities the beauty rubric names, for the exit's
 	 * blind ranking (docs/05-roadmap.md, "M4").
+	 *
+	 * <p>{@code ballfield} is scenery rather than a town: it has no lectern, so
+	 * stamping it founds nothing (docs/specs/ballfield-tourism.md, written by
+	 * tools/templates/make-ballfield.py).
 	 */
 	public static final List<String> NAMES = Stream.concat(
-			Stream.of("hamlet", "hamlet-farm", "village", "mine"),
+			Stream.of("hamlet", "hamlet-farm", "village", "mine", "ballfield"),
 			IntStream.rangeClosed(1, 10).mapToObj(n -> String.format("rated-%02d", n)))
 			.toList();
 

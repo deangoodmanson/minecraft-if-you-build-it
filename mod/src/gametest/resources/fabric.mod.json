@@ -15,7 +15,8 @@
 			"ifybi.mod.gametest.JobsGameTest",
 			"ifybi.mod.gametest.MinesGameTest",
 			"ifybi.mod.gametest.RatingGameTest",
-			"ifybi.mod.gametest.AuditGameTest"
+			"ifybi.mod.gametest.AuditGameTest",
+			"ifybi.mod.gametest.BallfieldGameTest"
 		]
 	},
 	"depends": {
